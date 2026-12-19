@@ -104,6 +104,24 @@ Drop that into Claude Code's `.mcp.json` (or any MCP client) and say *"follow th
 
 ## Quick start
 
+### Download the Mac app
+
+**[Download Retold for Mac](https://github.com/DumbMachine/retold/releases/latest)** (Apple silicon, macOS 13 or later).
+
+Retold isn't notarized by Apple yet, so macOS asks you to confirm once:
+
+1. Open the `.dmg` and drag **Retold** to **Applications**.
+2. Open Retold. macOS says it *could not verify Retold is free of malware*. Press **Done**.
+3. Open **System Settings → Privacy & Security**, scroll to **Security**, and press **Open Anyway** next to Retold. Confirm with your password. (On macOS 13 or 14 you can instead Control-click Retold in Applications and choose **Open**.)
+
+If that still doesn't open it, run this in Terminal: `xattr -dr com.apple.quarantine /Applications/Retold.app`
+
+**Check it's the real one.** Each release lists the SHA-256 of its `.dmg`. In Terminal, `shasum -a 256 ~/Downloads/Retold_*.dmg` should print the same value. The app is ad-hoc signed, and `codesign --verify --deep --strict /Applications/Retold.app` should print nothing.
+
+**On first launch,** Retold sets up its voice: it downloads the speech model and its tools once (about 2 GB on disk), which takes a few minutes. After that, playback starts in about a second and the voice works offline. To have articles rewritten for listening, connect one AI sign-in in **Settings → Agent**: Claude Code, Codex or Cursor already on your Mac, or an API key. Without one, Retold reads the originals aloud.
+
+### Build from source
+
 **You need:** a Mac with Apple silicon, [Node.js](https://nodejs.org) 22+, [pnpm](https://pnpm.io) 11, [uv](https://docs.astral.sh/uv/), and one AI sign-in (Claude Code, Codex or Cursor on this Mac, or an API key you paste into Settings).
 
 ```bash

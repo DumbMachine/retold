@@ -20,6 +20,7 @@
     "resources": { "resources/client": "client", "resources/bin": "bin", "resources/voice": "voice" },
     "macOS": {
       "minimumSystemVersion": "13.0",
+      "signingIdentity": "-",
       "entitlements": "entitlements.plist"
     }
   }
