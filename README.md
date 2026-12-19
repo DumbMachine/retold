@@ -42,7 +42,7 @@ Retold starts from a different place: **your ears are free.** On the walk, the c
 - 🤖 **Agent-native.** Chat with it, or connect Claude Code (or any MCP client): every action in the app is a tool.
 
 <div align="center">
-<img src=".github/assets/devices.jpg" alt="Retold on a Mac, an iPad and an iPhone" width="900">
+<img src=".github/assets/retold-devices.jpg" alt="Retold on a Mac, an iPad and an iPhone" width="900">
 </div>
 
 ## Features
