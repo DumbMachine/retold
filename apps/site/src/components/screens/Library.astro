@@ -1,0 +1,111 @@
+---
+/**
+ * The Library on an iPad: everything the reader has as one list, chips by kind, and a book still being
+ * prepared, with its Cutter at work and its progress in the app's own sentence.
+ */
+import Cover from "../Cover.astro";
+import { BOOK_COVER, TALK_THUMB } from "../../sources";
+import Icon from "../Icon.astro";
+
+const rows = [
+  { title: "Liked", kind: "liked", line: "Playlist · 18 tracks" },
+  { title: "Stratechery", kind: "feed", line: "Feed · 6 new", source: "Stratechery" },
+  { title: "How interest rates work", kind: "playlist", line: "Playlist · 5 tracks · 31 min" },
+  { title: "Superlinear Returns", kind: "article", line: "Article · Paul Graham · heard", source: "Paul Graham" },
+  { title: "Intro to Large Language Models", kind: "video", line: "Video · Andrej Karpathy · From its transcript", thumb: TALK_THUMB },
+  { title: "Noahpinion", kind: "feed", line: "Feed · 2 new", source: "Noahpinion" },
+] as const;
+---
+
+<div class="lib">
+  <div class="top">
+    <span class="ui-title">Library</span>
+    <span class="tools"><Icon name="search" size="1.3em" /><Icon name="plus" size="1.4em" /><Icon name="sliders-horizontal" size="1.25em" /></span>
+  </div>
+  <div class="chips">
+    <span class="chip chosen">All <i>14</i></span>
+    <span class="chip">Feeds <i>5</i></span>
+    <span class="chip">Books <i>2</i></span>
+    <span class="chip">Playlists <i>3</i></span>
+    <span class="chip">Articles <i>4</i></span>
+  </div>
+  <div class="list">
+    <div class="ui-row preparing">
+      <Cover title="The Polyester Prince" kind="book" size="3em" book={BOOK_COVER} />
+      <span class="grow">
+        <span class="t">The Polyester Prince</span>
+        <span class="ui-meta">Written 90 of 142 stories · listen now</span>
+        <span class="bar" style="--fill-time:22s"><i></i></span>
+      </span>
+      <Icon name="chevron-right" size="1.3em" />
+    </div>
+    {
+      rows.map((row) => (
+        <div class="ui-row">
+          <Cover title={row.title} kind={row.kind} size="3em" source={"source" in row ? row.source : undefined} thumb={"thumb" in row ? row.thumb : undefined} />
+          <span class="grow">
+            <span class="t">{row.title}</span>
+            <span class="ui-meta">{row.line}</span>
+          </span>
+          <Icon name="chevron-right" size="1.3em" />
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .lib {
+    position: absolute;
+    inset: 0;
+    padding: 1.6em 2.2em;
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .tools {
+    display: flex;
+    gap: 1.1em;
+  }
+  .chips {
+    display: flex;
+    gap: 0.5em;
+  }
+  .chip i {
+    font-style: normal;
+    opacity: 0.6;
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+  }
+  .ui-row {
+    padding: 0.65em 0.2em;
+    color: var(--muted);
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.12em;
+  }
+  .t {
+    color: var(--ink);
+    font-size: 1em;
+  }
+  .preparing .bar {
+    margin-top: 0.3em;
+    height: 0.4em;
+    max-width: 18em;
+  }
+  .preparing .ui-meta {
+    color: var(--pen-ink);
+    font-weight: 700;
+  }
+</style>

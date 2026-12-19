@@ -1,0 +1,14 @@
+node_modules
+.venv
+dist
+dist-exe
+.vite-plus
+release
+data
+*.tsbuildinfo
+.DS_Store
+.pnpm-store
+.astro
+.output
+.wxt
+logs

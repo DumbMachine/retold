@@ -1,0 +1,99 @@
+---
+/**
+ * Cover (apps/web/src/ui/cover.tsx): a Stages colour chosen from the title, the initials in their ink with the
+ * echo behind them, and a small glyph for the kind. Sized in em so it scales with the screen it sits in.
+ */
+import Icon from "./Icon.astro";
+
+import { iconFor } from "../sources";
+
+interface Props {
+  title: string;
+  kind?: "feed" | "book" | "video" | "article" | "playlist" | "podcast" | "liked" | "issue";
+  size?: string;
+  figure?: string;
+  /** A source's name: its real icon is shown (see sources.ts). */
+  source?: string;
+  /** A book's own cover, shown at its own shape. */
+  book?: string;
+  /** A picture that fills the tile, such as a video's thumbnail. */
+  thumb?: string;
+}
+const { title, kind, size = "3em", figure, source, book, thumb } = Astro.props;
+const icon = iconFor(source);
+const TILES = [
+  { bg: "#1c2a66", ink: "#f0a531", echo: "#b7a6dc" },
+  { bg: "#f2a9a0", ink: "#1c2a66", echo: "#ffffff" },
+  { bg: "#b7a6dc", ink: "#1c2a66", echo: "#f0a531" },
+  { bg: "#8fc4a8", ink: "#1c2a66", echo: "#ffffff" },
+  { bg: "#f0a531", ink: "#1c2a66", echo: "#fbe6a8" },
+];
+let hash = 0;
+for (let index = 0; index < title.length; index += 1) hash = (hash * 31 + title.charCodeAt(index)) >>> 0;
+const tile = TILES[hash % TILES.length]!;
+const words = title.replace(/^(the|a|an)\s+/i, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const letters = figure ?? ((words[0]?.[0] ?? "?") + (words[1]?.[0] ?? "")).toUpperCase();
+const GLYPH: Record<string, string> = { feed: "rss", book: "book-open", video: "video", article: "file-text", playlist: "list-music", podcast: "mic", liked: "heart", issue: "newspaper" };
+---
+
+{
+  book ? (
+    <span class="cover book" style={`--size:${size}`}><img src={book} alt="" /></span>
+  ) : thumb ? (
+    <span class="cover pic" style={`--size:${size}`}><img src={thumb} alt="" /></span>
+  ) : icon ? (
+    <span class:list={["cover pic", icon.fit, icon.pixelated && "px"]} style={`--size:${size};background:${icon.plate ?? "#fff"}`}><img src={icon.src} alt="" /></span>
+  ) : (
+    <span class="cover" style={`--size:${size};background:${tile.bg};color:${tile.ink};text-shadow:0.06em 0.045em 0 ${tile.echo}`}>
+      {kind === "liked" ? <Icon name="heart" size="45%" fill /> : letters}
+      {kind && kind !== "liked" && <span class="glyph"><Icon name={GLYPH[kind]!} size="100%" stroke={2.6} /></span>}
+    </span>
+  )
+}
+
+<style>
+  .cover {
+    position: relative;
+    overflow: hidden;
+  }
+  .pic {
+    box-shadow: inset 0 0 0 1px rgba(37, 35, 58, 0.08);
+  }
+  .pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pic.mark img {
+    width: 62%;
+    height: 62%;
+    object-fit: contain;
+  }
+  .pic.px img {
+    width: 44%;
+    height: 44%;
+    image-rendering: pixelated;
+  }
+  /* A book keeps its own shape: as tall as the tile, two thirds as wide. */
+  .book {
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .book img {
+    height: 100%;
+    width: 66%;
+    object-fit: cover;
+    border-radius: 0.12em;
+    box-shadow: 0 0.06em 0.16em rgba(37, 35, 58, 0.28);
+  }
+  .glyph {
+    position: absolute;
+    right: 10%;
+    bottom: 10%;
+    width: 20%;
+    height: 20%;
+    opacity: 0.8;
+    text-shadow: none;
+  }
+</style>

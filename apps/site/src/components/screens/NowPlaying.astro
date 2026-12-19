@@ -1,0 +1,436 @@
+---
+/**
+ * The Mac's main window with Now Playing open: the rail, then the canvas showing the drawn scene for the
+ * place the voice has reached, which hands over to the words on a loop, as the one switch does in the app.
+ */
+import Agent from "../Agent.astro";
+import Cover from "../Cover.astro";
+import { BOOK_COVER } from "../../sources";
+import Icon from "../Icon.astro";
+import Mark from "../Mark.astro";
+
+const library = [
+  { title: "Liked", kind: "liked", line: "Playlist · 18 tracks" },
+  { title: "The Polyester Prince", kind: "book", line: "Book · Story 5 of 142", book: BOOK_COVER },
+  { title: "Stratechery", kind: "feed", line: "Feed · 6 new", source: "Stratechery" },
+  { title: "How interest rates work", kind: "playlist", line: "Playlist · 5 tracks" },
+  { title: "Noahpinion", kind: "feed", line: "Feed · 2 new", source: "Noahpinion" },
+  { title: "The Verge", kind: "feed", line: "Feed · 11 new", source: "The Verge" },
+] as const;
+const words = [
+  "The central bank left rates where they were.",
+  "Prices have cooled, but not as fast as it hoped.",
+  "Hiring has slowed without stopping.",
+  "So the committee chose to wait one more month.",
+  "Markets had expected exactly that.",
+  "The next meeting is in six weeks.",
+];
+---
+
+<div class="win">
+  <aside class="rail">
+    <div class="brand"><Mark size="1.6em" wordmark /></div>
+    <nav>
+      <span><Icon name="house" size="1.15em" /> Home</span>
+      <span><Icon name="library" size="1.15em" /> Library</span>
+      <span><Agent who="editor" size="1.3em" /> Agent</span>
+    </nav>
+    <p class="eyebrow small">Your library</p>
+    <ul>
+      {
+        library.map((item) => (
+          <li>
+            <Cover title={item.title} kind={item.kind} size="2.3em" source={"source" in item ? item.source : undefined} book={"book" in item ? item.book : undefined} />
+            <span class="grow">
+              <b>{item.title}</b>
+              <small>{item.line}</small>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </aside>
+  <main>
+    <header>
+      <Icon name="chevron-down" size="1.4em" />
+      <span class="from"><small class="eyebrow small">Playing from</small><b>Today’s issue</b></span>
+      <span class="switch">
+        <i class="pic"><Icon name="image" size="1em" /></i>
+        <i class="txt"><Icon name="align-left" size="1em" /></i>
+      </span>
+      <Icon name="ellipsis" size="1.4em" />
+    </header>
+    <div class="canvas">
+      <div class="visual">
+        <p class="h">Three things the committee watched</p>
+        <div class="kit">
+          {
+            ["Prices", "Hiring", "Growth"].map((label, index) => (
+              <div class="col">
+                <span class="b" style={`--h:${[82, 58, 40][index]}%;--c:${["var(--pen)", "#b7a6dc", "#8fc4a8"][index]};--d:${index * 0.25}s`} />
+                <span class="lab">
+                  <i>{index + 1}</i>
+                  {label}
+                </span>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <div class="words">
+        <div class="lines">{words.map((line) => <p>{line}</p>)}</div>
+      </div>
+    </div>
+    <div class="title">
+      <Cover title="Why rates did not move" kind="article" size="3em" source="Noahpinion" />
+      <span class="grow">
+        <b>Why rates did not move</b>
+        <small>Story 1 of 3 · From your feeds · Noahpinion, Stratechery</small>
+      </span>
+      <span class="heart"><Icon name="heart" size="1.5em" /></span>
+    </div>
+    <div class="scrub" style="--fill-time:16s">
+      <div class="line">
+        <span style="flex:30"></span><span style="flex:32"></span><span style="flex:38"></span>
+      </div>
+      <div class="line done">
+        <span style="flex:30"></span><span style="flex:32"></span><span style="flex:38"></span>
+      </div>
+    </div>
+    <div class="transport">
+      <Icon name="rotate-ccw" size="1.4em" />
+      <Icon name="skip-back" size="1.5em" />
+      <span class="play playing" style="--size:3.6em"><Icon name="pause" fill /></span>
+      <Icon name="skip-forward" size="1.5em" />
+      <Icon name="rotate-cw" size="1.4em" />
+    </div>
+  </main>
+</div>
+
+<style>
+  .win {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 15em 1fr;
+    background: var(--paper);
+  }
+  .rail {
+    background: color-mix(in oklab, var(--card) 55%, var(--paper));
+    border-right: 1px solid var(--line);
+    padding: 1.2em 0.9em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9em;
+    min-width: 0;
+  }
+  .brand {
+    font-size: 1.15em;
+    padding: 0.2em 0.4em 0.4em;
+  }
+  nav {
+    display: grid;
+    gap: 0.15em;
+  }
+  nav span {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    font-weight: 800;
+    padding: 0.5em 0.6em;
+    border-radius: 0.7em;
+  }
+  nav span:first-child {
+    background: var(--pen-soft);
+    color: var(--pen-ink);
+  }
+  .small {
+    font-size: 0.7em;
+    padding-left: 0.6em;
+  }
+  ul {
+    display: grid;
+    gap: 0.25em;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.65em;
+    padding: 0.3em 0.4em;
+    min-width: 0;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  li b,
+  .title b {
+    font-size: 0.88em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  li small,
+  .title small {
+    color: var(--muted);
+    font-size: 0.74em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95em;
+    padding: 0.9em 2em 1.4em;
+    min-width: 0;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+  }
+  .from {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.9em;
+  }
+  .from .small {
+    padding: 0;
+  }
+  .switch {
+    display: flex;
+    gap: 0.15em;
+    padding: 0.18em;
+    border-radius: 99px;
+    border: 2px solid var(--line);
+    background: var(--card);
+  }
+  .switch i {
+    display: grid;
+    place-items: center;
+    width: 2.2em;
+    height: 1.7em;
+    border-radius: 99px;
+    color: var(--muted);
+    border: 2px solid transparent;
+  }
+  .switch .pic {
+    animation: chosen-a 16s infinite;
+  }
+  .switch .txt {
+    animation: chosen-b 16s infinite;
+  }
+  @keyframes chosen-a {
+    0%,
+    55% {
+      background: var(--pen-soft);
+      border-color: var(--pen-line);
+      color: var(--pen-ink);
+    }
+    57%,
+    100% {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+  }
+  @keyframes chosen-b {
+    0%,
+    55% {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    57%,
+    100% {
+      background: var(--pen-soft);
+      border-color: var(--pen-line);
+      color: var(--pen-ink);
+    }
+  }
+  .canvas {
+    flex: 1;
+    position: relative;
+    border-radius: 1.2em;
+    border: 2px solid var(--line);
+    background: var(--card);
+    overflow: hidden;
+    min-height: 0;
+  }
+  .visual,
+  .words {
+    position: absolute;
+    inset: 0;
+  }
+  .visual {
+    padding: 1.6em 2em 1.3em;
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    animation: show-a 16s infinite;
+  }
+  .words {
+    animation: show-b 16s infinite;
+    mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent);
+    display: flex;
+    align-items: center;
+    padding: 0 2.2em;
+  }
+  @keyframes show-a {
+    0%,
+    55% {
+      opacity: 1;
+    }
+    58%,
+    97% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes show-b {
+    0%,
+    55% {
+      opacity: 0;
+    }
+    58%,
+    97% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .h {
+    font: 800 1.6em/1.1 var(--display);
+    letter-spacing: -0.03em;
+  }
+  .kit {
+    flex: 1;
+    display: flex;
+    gap: 2em;
+    align-items: flex-end;
+    padding: 0 1.4em;
+  }
+  .col {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.7em;
+  }
+  .b {
+    width: 100%;
+    height: var(--h);
+    background: var(--c);
+    border-radius: 0.8em;
+    box-shadow: 0.3em 0.25em 0 #1c2a66;
+    transform-origin: bottom;
+    animation: grow 16s infinite;
+    animation-delay: var(--d);
+  }
+  @keyframes grow {
+    0% {
+      transform: scaleY(0);
+    }
+    8%,
+    100% {
+      transform: scaleY(1);
+    }
+  }
+  .lab {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    font-weight: 800;
+    font-size: 0.95em;
+  }
+  .lab i {
+    font-style: normal;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 99px;
+    background: #1c2a66;
+    color: var(--pen);
+    display: grid;
+    place-items: center;
+    font-size: 0.75em;
+  }
+  .lines {
+    display: flex;
+    flex-direction: column;
+    animation: lyrics 16s infinite;
+  }
+  .lines p {
+    font: 800 1.7em/2.6em var(--display);
+    height: 2.6em;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    opacity: 0.2;
+  }
+  .lines p:nth-child(2) {
+    animation: lit 16s infinite;
+  }
+  .lines p:nth-child(3) {
+    animation: lit 16s infinite 2.2s;
+  }
+  .lines p:nth-child(4) {
+    animation: lit 16s infinite 4.4s;
+  }
+  @keyframes lit {
+    0%,
+    58% {
+      opacity: 0.2;
+    }
+    59%,
+    72% {
+      opacity: 1;
+    }
+    73%,
+    100% {
+      opacity: 0.2;
+    }
+  }
+  @keyframes lyrics {
+    0%,
+    58% {
+      transform: translateY(1.3em);
+    }
+    72% {
+      transform: translateY(-3.1em);
+    }
+    86%,
+    100% {
+      transform: translateY(-7.5em);
+    }
+  }
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+  }
+  .title b {
+    font: 800 1.35em/1.1 var(--display);
+    letter-spacing: -0.03em;
+  }
+  .heart {
+    color: var(--pen-ink);
+  }
+  .transport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2.4em;
+  }
+  .transport .play {
+    color: #1c2a66;
+  }
+</style>

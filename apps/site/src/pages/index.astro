@@ -1,0 +1,485 @@
+---
+/**
+ * Retold's landing page: the read-it-later app for listeners. The story: your reading list piles up, goes
+ * stale and is hard to read on a screen, so hear it instead, or have an issue made just for you, and get to
+ * inbox zero; then learn whatever you're curious about. One hero and four sections:
+ * inbox zero, made to be heard, your own issue (the chat and MCP), and learning.
+ *
+ * Every claim is something the app does today (see AGENTS.md). DOWNLOAD is the one thing still to fill in.
+ */
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Mark from "../components/Mark.astro";
+import Ipad from "../components/devices/Ipad.astro";
+import Iphone from "../components/devices/Iphone.astro";
+import Mac from "../components/devices/Mac.astro";
+import AgentChat from "../components/screens/AgentChat.astro";
+import Backlog from "../components/screens/Backlog.astro";
+import Book from "../components/screens/Book.astro";
+import Issue from "../components/screens/Issue.astro";
+import Library from "../components/screens/Library.astro";
+import NowPlaying from "../components/screens/NowPlaying.astro";
+import PhoneHome from "../components/screens/PhoneHome.astro";
+
+/** Where Get Retold goes. Until there is a download, it leads to the foot of the page. */
+const DOWNLOAD = "#get";
+
+const mcp = `{
+  "mcpServers": {
+    "retold": {
+      "type": "http",
+      "url": "http://127.0.0.1:4173/mcp"
+    }
+  }
+}`;
+---
+
+<Base
+  title="Retold · Hear your reading list"
+  description="Your reading list piles up and goes stale. Retold lets you hear it instead, or builds an issue made just for you, so you finally get to inbox zero. For Mac, iPhone and iPad."
+>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="#top" class="brand" aria-label="Retold, to the top"><Mark size="30px" wordmark /></a>
+      <nav aria-label="Sections">
+        <a href="#zero">Inbox zero</a>
+        <a href="#heard">Listen</a>
+        <a href="#issue">Your issue</a>
+        <a href="#learn">Learn</a>
+      </nav>
+      <a class="btn solid small" href={DOWNLOAD}>Get Retold</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap hero-copy">
+        <p class="eyebrow pen reveal">The read-it-later app for listeners</p>
+        <h1 class="reveal" style="--delay:60ms">Hear your <span class="em">reading list.</span></h1>
+        <p class="lead reveal" style="--delay:120ms">
+          Your saves pile up, your feeds go stale, and long reads are hard on a screen. Retold lets you <b>hear them instead</b>, or
+          builds an issue made just for you, so you finally get to inbox zero.
+        </p>
+        <div class="ctas reveal" style="--delay:180ms">
+          <a class="btn solid" href={DOWNLOAD}>Get Retold for Mac</a>
+          <a class="btn" href="/film/retold-launch.mp4"><Icon name="play" size="0.9em" fill /> Watch the film</a>
+        </div>
+        <p class="fine reveal" style="--delay:220ms">For Mac with Apple silicon, and on your iPhone and iPad.</p>
+      </div>
+      <div class="wrap family" data-demo>
+        <div class="fam-ipad reveal" style="--delay:200ms"><Ipad><Library /></Ipad></div>
+        <div class="fam-mac reveal" style="--delay:80ms"><Mac><NowPlaying /></Mac></div>
+        <div class="fam-phone reveal" style="--delay:320ms"><Iphone><PhoneHome /></Iphone></div>
+      </div>
+    </section>
+
+    <!-- 1. The pile, cleared by ear. -->
+    <section id="zero" class="tint">
+      <div class="wrap split">
+        <div class="reveal">
+          <p class="eyebrow pen">Inbox zero</p>
+          <h2 class="h2">From backlog <span class="em">to all caught up.</span></h2>
+          <p class="lead">
+            A reading list is a promise to your future self that rarely gets kept. Screens are tiring, there’s never a quiet hour, and by the
+            time you get to it, half of it is old news. So stop reading it. Hear it on the walk, the commute, the washing up.
+          </p>
+          <ul class="points">
+            <li>
+              <span class="ic"><Icon name="headphones" size="22px" /></span>
+              <div><b>Hear it instead</b><span>Save anything with ⌥R, a link or a file. Press play, and the first words arrive in about a second.</span></div>
+            </li>
+            <li>
+              <span class="ic"><Icon name="check" size="22px" /></span>
+              <div><b>Ticked off as you listen</b><span>Each piece is marked heard when you get to the end, wherever it’s listed, on every device.</span></div>
+            </li>
+            <li>
+              <span class="ic"><Icon name="newspaper" size="22px" /></span>
+              <div><b>Only what’s still news</b><span>Your feeds arrive as one daily issue, each story told once, so nothing goes stale in a pile.</span></div>
+            </li>
+          </ul>
+        </div>
+        <div class="reveal" data-demo style="--delay:120ms"><Backlog /></div>
+      </div>
+    </section>
+
+    <!-- 2. Made to be heard. -->
+    <section id="heard" class="night dark-band">
+      <div class="wrap">
+        <div class="section-head center reveal">
+          <p class="eyebrow pen">Listen</p>
+          <h2>Made to be <span class="em">heard.</span></h2>
+          <p class="lead">
+            Most writing is made for the eye. Retold’s agents rewrite every article for the ear: the thread first, in order, with the details
+            that carry it, so it lands the first time you hear it. Want the original? It’s one switch away.
+          </p>
+        </div>
+        <div class="listen-stage reveal" data-demo>
+          <Mac font="1.5cqi"><NowPlaying /></Mac>
+        </div>
+        <ul class="listen-grid">
+          <li class="reveal">
+            <Icon name="image" size="26px" />
+            <b>Infographics as you listen</b>
+            <span>Each idea is drawn as the voice reaches it: the steps, the numbers, the comparison, right on time.</span>
+          </li>
+          <li class="reveal" style="--delay:60ms">
+            <Icon name="layers" size="26px" />
+            <b>Extra context, in audio</b>
+            <span>Every book comes with who is who and the key ideas. Ask for background and your agent writes a short piece to hear alongside.</span>
+          </li>
+          <li class="reveal" style="--delay:120ms">
+            <Icon name="lock" size="26px" />
+            <b>A private voice, offline</b>
+            <span>Speech is made on your Mac. Nothing you listen to is sent away to be read aloud.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3. An issue made for you: the chat and MCP. -->
+    <section id="issue" class="tint">
+      <div class="wrap split">
+        <div class="reveal">
+          <p class="eyebrow pen">Your issue</p>
+          <h2 class="h2">An issue made <span class="em">just for you.</span></h2>
+          <p class="lead">
+            Tell your agent what you care about. It finds the best sources, follows them, and writes them into one issue each morning: every
+            story told once, merged from every post about it, a few minutes each. Hear it, and you’re done for the day.
+          </p>
+          <ul class="points">
+            <li>
+              <span class="ic"><Icon name="message-circle" size="22px" /></span>
+              <div><b>Just ask, in the chat</b><span>It follows sites, makes playlists and changes how stories are told, with the AI you already sign in to. Every change can be undone.</span></div>
+            </li>
+            <li>
+              <span class="ic"><Icon name="bot" size="22px" /></span>
+              <div><b>Or bring your own agent, over MCP</b><span>Every action in Retold is a tool. Claude Code or any MCP client can save, follow, retell and play, just as you would.</span></div>
+            </li>
+          </ul>
+          <pre class="mcp card-line reveal" style="--delay:120ms" aria-label="MCP configuration"><code>{mcp}</code></pre>
+        </div>
+        <div class="issue-stage reveal" data-demo style="--delay:120ms">
+          <Mac font="2.05cqi"><AgentChat /></Mac>
+          <div class="issue-phone"><Iphone><Issue /></Iphone></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Learn. -->
+    <section id="learn">
+      <div class="wrap split flip">
+        <div class="reveal">
+          <p class="eyebrow pen">Learn</p>
+          <h2 class="h2">Quench your <span class="em">curiosity.</span></h2>
+          <p class="lead">
+            Curious about something? Ask for a series that teaches it, five short pieces in order. Have a book or a paper you’ve been meaning
+            to get to? Drop it in, and it becomes a feed of short episodes you work through a few minutes at a time.
+          </p>
+          <ul class="points">
+            <li>
+              <span class="ic"><Icon name="scissors" size="22px" /></span>
+              <div><b>Any PDF becomes a feed</b><span>Broken down by idea, not by chapter, and grouped into parts. Start listening in a minute or two.</span></div>
+            </li>
+            <li>
+              <span class="ic"><Icon name="list-music" size="22px" /></span>
+              <div><b>A series on anything</b><span>“Teach me how interest rates work.” Your agent writes it for the ear, in order, as a playlist.</span></div>
+            </li>
+            <li>
+              <span class="ic"><Icon name="graduation-cap" size="22px" /></span>
+              <div><b>Made to stay with you</b><span>A line to remember from each episode, and a few questions at the end of every part.</span></div>
+            </li>
+          </ul>
+        </div>
+        <div class="reveal" data-demo style="--delay:120ms">
+          <Ipad font="1.9cqi"><Book /></Ipad>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closer -->
+    <section id="get" class="closer">
+      <div class="wrap closer-in reveal">
+        <Mark size="96px" breathe />
+        <h2>Get to inbox zero. <span class="em">By ear.</span></h2>
+        <p class="lead">The read-it-later app for listeners.</p>
+        <a class="btn solid big" href={DOWNLOAD}>Get Retold for Mac</a>
+        <p class="fine">For Mac with Apple silicon, and on your iPhone and iPad.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <Mark size="26px" wordmark />
+      <span>The read-it-later app for listeners.</span>
+      <nav aria-label="Footer">
+        <a href="#zero">Inbox zero</a>
+        <a href="#heard">Listen</a>
+        <a href="#issue">Your issue</a>
+        <a href="#learn">Learn</a>
+      </nav>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  /* Nav */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in oklab, var(--paper) 86%, transparent);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
+  }
+  .nav-in {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding-block: 12px;
+  }
+  .brand {
+    text-decoration: none;
+    font-size: 23px;
+  }
+  .nav nav {
+    display: flex;
+    gap: 26px;
+    margin-left: auto;
+  }
+  .nav nav a {
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .nav nav a:hover {
+    color: var(--ink);
+  }
+  .btn.small {
+    padding: 11px 16px;
+    font-size: 13px;
+  }
+  @media (max-width: 760px) {
+    .nav nav {
+      display: none;
+    }
+    .nav .btn {
+      margin-left: auto;
+    }
+  }
+
+  /* Hero */
+  .hero {
+    padding-top: clamp(56px, 8vw, 110px);
+    padding-bottom: clamp(40px, 6vw, 80px);
+    overflow: hidden;
+  }
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 22px;
+  }
+  .hero h1 {
+    font-size: clamp(60px, 10vw, 148px);
+    line-height: 0.9;
+    letter-spacing: -0.055em;
+    max-width: 10ch;
+  }
+  .hero .lead {
+    text-align: center;
+  }
+  .ctas {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 6px;
+  }
+  .fine {
+    font-size: 15px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .family {
+    position: relative;
+    margin-top: clamp(48px, 7vw, 90px);
+    height: clamp(300px, 52vw, 680px);
+  }
+  .family > div {
+    position: absolute;
+  }
+  .fam-mac {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: min(74%, 900px);
+    top: 0;
+    z-index: 2;
+  }
+  .fam-ipad {
+    left: 0;
+    width: 36%;
+    top: 26%;
+    z-index: 1;
+    rotate: -4deg;
+  }
+  .fam-phone {
+    right: 2%;
+    width: 17%;
+    top: 14%;
+    z-index: 3;
+    rotate: 3deg;
+    animation: float 7s ease-in-out infinite;
+  }
+  @keyframes float {
+    50% {
+      translate: 0 -10px;
+    }
+  }
+  @media (max-width: 760px) {
+    .fam-mac {
+      width: 92%;
+    }
+    .fam-ipad {
+      display: none;
+    }
+    .fam-phone {
+      width: 30%;
+      top: 34%;
+      right: -2%;
+    }
+  }
+
+  .tint {
+    background: color-mix(in oklab, var(--shell) 55%, var(--paper));
+  }
+  .h2 {
+    font-size: clamp(42px, 5.2vw, 70px);
+    margin: 16px 0 22px;
+  }
+
+  /* Your issue: the agent on the Mac, and the issue it made on the phone in front. */
+  .issue-stage {
+    position: relative;
+    padding-bottom: 12%;
+  }
+  .issue-phone {
+    position: absolute;
+    right: -7%;
+    bottom: -16%;
+    width: 27%;
+    z-index: 3;
+    rotate: 3deg;
+  }
+  @media (max-width: 900px) {
+    .issue-phone {
+      right: 0;
+    }
+  }
+
+  /* Listen, at night */
+  .dark-band {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .center {
+    margin-inline: auto;
+    text-align: center;
+    justify-items: center;
+  }
+  .center .lead {
+    text-align: center;
+  }
+  .listen-stage {
+    width: min(100%, 1000px);
+    margin-inline: auto;
+  }
+  .listen-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px;
+    margin-top: clamp(56px, 7vw, 90px);
+  }
+  .listen-grid li {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    color: var(--muted);
+  }
+  .listen-grid :global(svg) {
+    color: var(--pen);
+    margin-bottom: 6px;
+  }
+  .listen-grid b {
+    font: 800 23px/1.2 var(--display);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  @media (max-width: 900px) {
+    .listen-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* MCP */
+  .mcp {
+    margin: 30px 0 0;
+    padding: 20px 22px;
+    font: 500 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Closer */
+  .closer {
+    background: radial-gradient(60% 70% at 50% 40%, var(--pen-soft), transparent 70%), var(--paper);
+  }
+  .closer-in {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+  }
+  .closer h2 {
+    font-size: clamp(48px, 7.4vw, 104px);
+    letter-spacing: -0.05em;
+    line-height: 0.95;
+    max-width: 12ch;
+  }
+  .closer .lead {
+    text-align: center;
+  }
+  .btn.big {
+    font-size: 17px;
+    padding: 20px 30px;
+    border-radius: 16px;
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-block: 34px;
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .foot nav {
+    display: flex;
+    gap: 20px;
+    margin-left: auto;
+  }
+  .foot nav a {
+    text-decoration: none;
+    font-weight: 700;
+  }
+</style>

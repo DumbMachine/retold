@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home and feeds from five starting points</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;600&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* Layout idea: five lenses, two designs each; a design is a note plus two phone screens, Home and Feeds. */
+:root{color-scheme:dark;--page:#060606;--panel:#121212;--card:#1c1c1c;--rise:#262626;--ink:#f3f3f3;--dim:#a3a3a3;--line:#2c2c2c;--go:#1ed760;--on:#04210f;--vc:#f5b84a;--rv:#8fb4ff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font-family:Geist,system-ui,sans-serif;font-size:13.5px;line-height:1.4}
+.wrap{max-width:1500px;margin:0 auto;padding:48px 20px 96px;display:flex;flex-direction:column;gap:40px}
+h1{font-size:clamp(32px,5vw,58px);font-weight:800;letter-spacing:-.03em;line-height:1;text-wrap:balance}
+.lede{max-width:68ch;color:var(--dim);font-size:16px;line-height:1.5;margin-top:14px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px}
+nav a:hover,nav a:focus-visible{background:var(--ink);color:#000;outline:none}
+.lens{display:flex;flex-direction:column;gap:18px;scroll-margin-top:12px}
+.lens>h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--go);font-weight:600;border-top:1px solid var(--line);padding-top:18px}
+.lens>h2 span{color:var(--dim);letter-spacing:0;text-transform:none;font-weight:400;font-size:14px;margin-left:10px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,620px),1fr));gap:24px}
+.d{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.note{flex:1 1 180px;min-width:170px;display:flex;flex-direction:column;gap:10px}
+.note b.n{font-size:40px;font-weight:800;color:var(--go);letter-spacing:-.03em;line-height:1}
+.note h3{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.note p{color:var(--dim);font-size:14px;line-height:1.45}
+.note p b{color:var(--ink);font-weight:600}
+.ph{flex:0 0 212px;min-height:430px;border-radius:22px;border:1px solid var(--line);background:var(--panel);padding:14px;display:flex;flex-direction:column;gap:9px;overflow:hidden;position:relative}
+.cap{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:500}
+.m{color:var(--dim);font-size:11.5px}
+.r{display:flex;align-items:center;gap:8px}
+.sp{justify-content:space-between}
+.t{font-weight:600;font-size:12.5px;line-height:1.3}
+.card{background:var(--card);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.fig{font-size:24px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.btn{border:0;border-radius:999px;background:var(--go);color:var(--on);font:600 12px Geist,system-ui,sans-serif;padding:8px 14px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:11px;background:none;color:var(--ink);font-family:inherit}
+.g{color:var(--go)}.v{color:var(--vc)}.b{color:var(--rv)}
+.bg{background:var(--go)}.bv{background:var(--vc)}.bb{background:var(--rv)}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.bar{height:6px;border-radius:3px;background:var(--rise);flex:1}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--go)}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:11.5px}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.play{width:84px;height:84px;border-radius:50%;background:var(--go);display:grid;place-items:center;border:0;flex:none}
+.play::after{content:"";border-left:26px solid var(--on);border-top:16px solid transparent;border-bottom:16px solid transparent;margin-left:7px}
+.sw{width:26px;height:15px;border-radius:8px;background:var(--go);flex:none;position:relative}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#000}
+.sw.off{background:var(--rise)}.sw.off::after{right:auto;left:2px;background:var(--dim)}
+.field{position:relative;flex:1;min-height:210px;border-radius:10px;background:radial-gradient(circle,#3a3a3a 1.2px,transparent 1.6px) 0 0/13px 13px}
+.field i{position:absolute;width:9px;height:9px;border-radius:50%}
+.staff{display:flex;gap:3px;align-items:center;height:26px;border-bottom:1px solid var(--line)}
+.staff span{height:12px;border-radius:3px}
+.pick{border:1px solid var(--go);border-radius:14px;padding:18px 20px;max-width:84ch}
+.pick h2{font-size:20px;margin-bottom:8px}
+.pick p{color:var(--dim);font-size:15px;line-height:1.5}
+.pick p+p{margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Home and feeds from five starting points</h1>
+<p class="lede">Ten more designs, two from each of five first principles. Each shows two phone screens: Home, and what browsing and managing feeds becomes under the same idea. Stories and figures are today's real ones.</p>
+<nav aria-label="Lenses"><a href="#value">Value first</a><a href="#tech">Tech first</a><a href="#art">Artistic</a><a href="#abstract">Abstract</a><a href="#minimal">Minimal</a><a href="#pick">What I'd build</a></nav>
+</header>
+
+<section class="lens" id="value">
+<h2>Value first <span>Start from what you do differently after listening.</span></h2>
+<div class="pair">
+<div class="d">
+<div class="note"><b class="n">1</b><h3>So what</h3><p>Home lists what today means for Krucible, as actions. The story is the evidence behind each line.</p><p><b>Feeds:</b> ranked by what they earned you. A feed that produced nothing in 30 days is offered for removal.</p></div>
+<div class="ph"><div class="cap">Home · 4 things to act on</div>
+<div class="card"><span class="t">Re-check which model you default to</span><span class="m">Astra: 1x vs 10x cost per task</span></div>
+<div class="card"><span class="t">Put retention in the deck, not only growth</span><span class="m">$30M ARR, tripling, no term sheet</span></div>
+<div class="card"><span class="t">Demo a recovery from a failed call</span><span class="m">Workato's $1,200 credit example</span></div>
+<div class="card"><span class="t">Have an answer for free personal agents</span><span class="m">Meta Muse in HubSpot at $14.99</span></div>
+<button class="btn" style="margin-top:auto;align-self:flex-start">Hear the evidence · 12 min</button></div>
+<div class="ph"><div class="cap">Feeds · what each earned, 30 days</div>
+<div class="li"><span class="t">SaaStr</span><span class="g t">11 stories</span></div>
+<div class="li"><span class="t">The Information</span><span class="g t">9 stories</span></div>
+<div class="li"><span class="t">Latent Space</span><span class="g t">6 stories</span></div>
+<div class="li"><span class="t">Workato</span><span class="g t">3 stories</span></div>
+<div class="li"><span class="t">BBC News</span><span class="m">0 of 412 posts</span></div>
+<div class="li"><span class="t">Langflow</span><span class="m">0 of 38 posts</span></div>
+<div class="card" style="margin-top:auto"><span class="t">Drop the two that earned nothing?</span><div class="r"><button class="pill">Drop both</button><button class="pill">Keep</button></div></div></div>
+</div>
+<div class="d">
+<div class="note"><b class="n">2</b><h3>Ledger</h3><p>Home is only the numbers that moved in your world today. Tap a number to hear where it came from.</p><p><b>Feeds:</b> a hit-rate table. Posts read against stories made, so cost and benefit sit side by side.</p></div>
+<div class="ph"><div class="cap">Home · today in figures</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div class="card"><span class="fig g">10x</span><span class="m">Fable's cost per task vs Astra</span></div>
+<div class="card"><span class="fig g">42%</span><span class="m">OpenAI enterprise miss</span></div>
+<div class="card"><span class="fig v">$78B</span><span class="m">Cognition valuation</span></div>
+<div class="card"><span class="fig v">$224B</span><span class="m">Startup acquisitions</span></div>
+<div class="card"><span class="fig v">3%</span><span class="m">Adobe ARR guide</span></div>
+<div class="card"><span class="fig b">95%</span><span class="m">Pilots with no P&amp;L impact</span></div>
+<div class="card"><span class="fig b">$14.99</span><span class="m">Meta plan with Muse</span></div>
+<div class="card"><span class="fig g">$90M</span><span class="m">Runlayer round</span></div>
+</div></div>
+<div class="ph"><div class="cap">Feeds · hit rate</div>
+<div class="r sp m"><span>Source</span><span>read → used</span></div>
+<div class="r"><span class="t" style="width:74px">SaaStr</span><span class="bar"><i style="width:55%"></i></span><span class="m">20→11</span></div>
+<div class="r"><span class="t" style="width:74px">Information</span><span class="bar"><i style="width:30%"></i></span><span class="m">30→9</span></div>
+<div class="r"><span class="t" style="width:74px">Latent Space</span><span class="bar"><i style="width:30%"></i></span><span class="m">20→6</span></div>
+<div class="r"><span class="t" style="width:74px">TC Venture</span><span class="bar"><i style="width:10%"></i></span><span class="m">40→4</span></div>
+<div class="r"><span class="t" style="width:74px">Hacker News</span><span class="bar"><i style="width:2%"></i></span><span class="m">300→2</span></div>
+<div class="r"><span class="t" style="width:74px">BBC News</span><span class="bar"></span><span class="m">412→0</span></div>
+<p class="m" style="margin-top:auto">Low hit rate costs model calls and gives you nothing. Sorted best first.</p></div>
+</div>
+</div>
+</section>
+
+<section class="lens" id="tech">
+<h2>Tech first <span>Start from the machine and show it honestly.</span></h2>
+<div class="pair">
+<div class="d">
+<div class="note"><b class="n">3</b><h3>Pipeline</h3><p>Home is the funnel: what was read, what was kept, what was made. Every stage opens to show its contents.</p><p><b>Feeds:</b> a patch bay. Each feed is an input you route to a band or mute, with its live status.</p></div>
+<div class="ph"><div class="cap">Home · today's run</div>
+<div class="card" style="align-items:center"><span class="fig">120</span><span class="m">posts read from 28 feeds</span></div>
+<div class="card" style="align-items:center;margin:0 14px"><span class="fig">14</span><span class="m">stories kept · 106 left out</span></div>
+<div class="card" style="align-items:center;margin:0 28px"><span class="fig g">46</span><span class="m">scenes drawn</span></div>
+<div class="card" style="align-items:center;margin:0 42px;background:var(--go);color:var(--on)"><span class="fig">12 min</span><span style="font-size:11.5px">ready to play</span></div>
+<p class="mono m" style="margin-top:auto">14:02 industry ready<br>14:05 vc ready<br>14:09 competitors ready</p></div>
+<div class="ph"><div class="cap">Feeds · routing</div>
+<div class="r sp m"><span>Input</span><span>Ind · VC · Riv</span></div>
+<div class="li"><span><span class="t">Latent Space</span><br><span class="m">3 new · 12 min ago</span></span><span class="r"><i class="sw"></i><i class="sw off"></i><i class="sw off"></i></span></div>
+<div class="li"><span><span class="t">SaaStr</span><br><span class="m">2 new · 40 min ago</span></span><span class="r"><i class="sw"></i><i class="sw"></i><i class="sw off"></i></span></div>
+<div class="li"><span><span class="t">Workato</span><br><span class="m">0 new · 1 h ago</span></span><span class="r"><i class="sw off"></i><i class="sw off"></i><i class="sw"></i></span></div>
+<div class="li"><span><span class="t">Writer</span><br><span class="m" style="color:#ff8a7a">fetch failed twice</span></span><span class="r"><i class="sw off"></i><i class="sw off"></i><i class="sw"></i></span></div>
+<div class="li"><span><span class="t">BBC News</span><br><span class="m">muted</span></span><span class="r"><i class="sw off"></i><i class="sw off"></i><i class="sw off"></i></span></div></div>
+</div>
+<div class="d">
+<div class="note"><b class="n">4</b><h3>Prompt</h3><p>Home is one input. Type or speak what you want and the answer is a playable run. No fixed layout at all.</p><p><b>Feeds:</b> the same input. "Add this URL", "mute BBC", "what has SaaStr given me" are sentences, and the reply is the list.</p></div>
+<div class="ph mono"><div class="cap">Home</div>
+<p class="g">› play vc, skip funding rounds</p>
+<p>4 stories · 2 min</p>
+<p class="m">1 Adobe guides ARR to 3%<br>2 Zamp backs agents with balance sheet<br>3 Startups borrowing earlier<br>4 Cognition and loyalty</p>
+<p class="g" style="margin-top:6px">› what did Workato ship</p>
+<p>Nothing shipped. One essay, 2.5 min.</p>
+<div class="card" style="margin-top:auto;flex-direction:row;align-items:center"><span class="g">›</span><span class="m">ask, or hold to speak</span></div></div>
+<div class="ph mono"><div class="cap">Feeds</div>
+<p class="g">› feeds that gave nothing this month</p>
+<p class="m">BBC News 0 of 412<br>Langflow 0 of 38</p>
+<p class="g" style="margin-top:6px">› mute both</p>
+<p>Muted 2. Undo?</p>
+<p class="g" style="margin-top:6px">› add glean.com/blog</p>
+<p>No feed there. I can check the page daily instead.</p>
+<div class="card" style="margin-top:auto;flex-direction:row;align-items:center"><span class="g">›</span><span class="m">ask, or hold to speak</span></div></div>
+</div>
+</div>
+</section>
+
+<section class="lens" id="art">
+<h2>Artistic <span>Start from wanting to look at it.</span></h2>
+<div class="pair">
+<div class="d">
+<div class="note"><b class="n">5</b><h3>Cover</h3><p>Every day gets one generated cover, set like a magazine front: the day's biggest figure and three cover lines. Swipe for the next story's page.</p><p><b>Feeds:</b> a newsstand. Each feed is its nameplate; today's issue count sits under it.</p></div>
+<div class="ph" style="background:#e9e2d0;color:#14110c;border-color:#e9e2d0"><div class="r sp" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase"><span>Sunday 13 Dec</span><span>No. 104</span></div>
+<div class="serif" style="font-size:86px;line-height:.85;margin-top:8px">10x</div>
+<div class="serif" style="font-size:25px;line-height:1.05">What Fable costs per task next to Astra</div>
+<div style="border-top:1px solid #14110c;margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:5px;font-size:12px"><span><b>$78B</b> Cognition, and nobody is loyal</span><span><b>95%</b> of pilots show no P&amp;L, says Workato</span><span><b>3%</b> Adobe's growth guide</span></div>
+<button class="btn" style="background:#14110c;color:#e9e2d0;align-self:flex-start">Play the issue · 12 min</button></div>
+<div class="ph" style="background:#e9e2d0;color:#14110c;border-color:#e9e2d0"><div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase">Newsstand</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow-wrap:anywhere">
+<div style="border:1px solid #14110c;padding:10px;min-height:78px;display:flex;flex-direction:column;justify-content:space-between"><span class="serif" style="font-size:22px;line-height:1">SaaStr</span><span style="font-size:11px">2 today</span></div>
+<div style="border:1px solid #14110c;padding:10px;display:flex;flex-direction:column;justify-content:space-between"><span style="font-weight:800;font-size:12px;line-height:1.05">THE INFOR&shy;MATION</span><span style="font-size:11px">3 today</span></div>
+<div style="border:1px solid #14110c;padding:10px;min-height:78px;display:flex;flex-direction:column;justify-content:space-between"><span class="serif" style="font-size:22px;font-style:italic;line-height:1">Latent Space</span><span style="font-size:11px">1 today</span></div>
+<div style="border:1px solid #14110c;padding:10px;display:flex;flex-direction:column;justify-content:space-between"><span class="mono" style="font-size:11px">Stratechery</span><span style="font-size:11px">quiet</span></div>
+<div style="border:1px solid #14110c;padding:10px;min-height:78px;display:flex;flex-direction:column;justify-content:space-between"><span style="font-weight:800;font-size:20px;line-height:1">Workato</span><span style="font-size:11px">1 today</span></div>
+<div style="border:1px dashed #14110c;padding:10px;display:flex;align-items:center;justify-content:center;font-size:12px">Add a title</div>
+</div></div>
+</div>
+<div class="d">
+<div class="note"><b class="n">6</b><h3>Score</h3><p>The day is written like sheet music: three staves for three bands, a note per story, as long as it runs. The play head moves across it.</p><p><b>Feeds:</b> the players. Each feed sits in its section, sized by how much of the score it wrote.</p></div>
+<div class="ph"><div class="cap">Home · today's score · 12 min</div>
+<div class="m g">Industry</div><div class="staff"><span class="bg" style="flex:30;opacity:.35"></span><span class="bg" style="flex:30;opacity:.35"></span><span class="bg" style="flex:30;outline:2px solid #fff;outline-offset:1px"></span><span class="bg" style="flex:35"></span><span class="bg" style="flex:30"></span><span class="bg" style="flex:30"></span><span style="flex:480"></span></div>
+<div class="m v">VC</div><div class="staff"><span style="flex:185"></span><span class="bv" style="flex:25"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span style="flex:300"></span></div>
+<div class="m b">Competitors</div><div class="staff"><span style="flex:360"></span><span class="bb" style="flex:150"></span><span class="bb" style="flex:150"></span></div>
+<div class="card" style="margin-top:8px"><span class="cap g">Playing · bar 3</span><span class="t">Runlayer raises $90 million for agent governance</span></div>
+<div class="r" style="margin-top:auto"><button class="btn">Pause</button><span class="m">1:04 of 12:00</span></div></div>
+<div class="ph"><div class="cap">Feeds · the players</div>
+<div class="m g">Industry section</div>
+<div class="r" style="flex-wrap:wrap;gap:5px"><span class="card bg" style="color:var(--on);padding:14px 10px;font-weight:700">The Information</span><span class="card" style="padding:10px">Latent Space</span><span class="card" style="padding:7px 9px;font-size:11px">TC AI</span><span class="card" style="padding:5px 8px;font-size:10px">Simon W.</span></div>
+<div class="m v">VC section</div>
+<div class="r" style="flex-wrap:wrap;gap:5px"><span class="card bv" style="color:#201500;padding:16px 12px;font-weight:700">SaaStr</span><span class="card" style="padding:9px">Crunchbase</span><span class="card" style="padding:5px 8px;font-size:10px">Tunguz</span></div>
+<div class="m b">Competitors section</div>
+<div class="r" style="flex-wrap:wrap;gap:5px"><span class="card bb" style="color:#06183d;padding:12px 10px;font-weight:700">Workato</span><span class="card" style="padding:6px 8px;font-size:10.5px">Zapier</span><span class="card" style="padding:5px 8px;font-size:10px">n8n</span></div>
+<p class="m" style="margin-top:auto">Resting this week: BBC News, Langflow.</p></div>
+</div>
+</div>
+</section>
+
+<section class="lens" id="abstract">
+<h2>Abstract <span>Start from the shape of the day, before any words.</span></h2>
+<div class="pair">
+<div class="d">
+<div class="note"><b class="n">7</b><h3>Field</h3><p>Every post read today is a dot. The fourteen that became stories are lit in their band's colour. You see how much was filtered before you read a word.</p><p><b>Feeds:</b> each feed is its own row of dots. A row with no lit dots for weeks is plainly dead.</p></div>
+<div class="ph"><div class="cap">Home · 120 read · 14 lit</div>
+<div class="field">
+<i class="bg" style="left:12%;top:14%"></i><i class="bg" style="left:31%;top:22%"></i><i class="bg" style="left:18%;top:40%"></i><i class="bg" style="left:44%;top:10%"></i><i class="bg" style="left:25%;top:60%"></i><i class="bg" style="left:8%;top:78%;outline:2px solid #fff;outline-offset:2px"></i>
+<i class="bv" style="left:62%;top:18%"></i><i class="bv" style="left:74%;top:34%"></i><i class="bv" style="left:55%;top:44%"></i><i class="bv" style="left:83%;top:12%"></i><i class="bv" style="left:68%;top:58%"></i><i class="bv" style="left:88%;top:48%"></i>
+<i class="bb" style="left:48%;top:80%;width:15px;height:15px"></i><i class="bb" style="left:72%;top:84%;width:15px;height:15px"></i>
+</div>
+<div class="card"><span class="cap g">Lit dot · Industry</span><span class="t">Tool-call guards: Gemini leads</span></div>
+<button class="btn" style="align-self:flex-start">Play the lit ones</button></div>
+<div class="ph"><div class="cap">Feeds · 30 days of dots</div>
+<div class="li"><span class="t" style="width:70px">SaaStr</span><span class="mono g">●●○●●●○●●●●</span></div>
+<div class="li"><span class="t" style="width:70px">Information</span><span class="mono g">●○●●○●●○●●○</span></div>
+<div class="li"><span class="t" style="width:70px">Latent Sp.</span><span class="mono g">○●○○●●○●○●○</span></div>
+<div class="li"><span class="t" style="width:70px">Zapier</span><span class="mono b">○○○●○○○○●○○</span></div>
+<div class="li"><span class="t" style="width:70px">Hacker N.</span><span class="mono m">○○○○○●○○○○○</span></div>
+<div class="li"><span class="t" style="width:70px">BBC News</span><span class="mono m">○○○○○○○○○○○</span></div>
+<p class="m" style="margin-top:auto">Lit means a story came from it that day. Tap a dark row to drop it.</p></div>
+</div>
+<div class="d">
+<div class="note"><b class="n">8</b><h3>Pressure</h3><p>Home is three levels, one per band, showing how much happened against a normal day. Quiet bands stay quiet; you play only what is running high.</p><p><b>Feeds:</b> the springs. Each shows how hard it is flowing now against its usual rate.</p></div>
+<div class="ph"><div class="cap">Home · against a normal day</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;align-items:end;min-height:230px">
+<div style="display:flex;flex-direction:column;gap:6px;height:100%;justify-content:flex-end"><span class="fig g" style="font-size:20px">Normal</span><div class="bg" style="height:45%;border-radius:8px"></div><span class="t">Industry</span><span class="m">6 stories</span></div>
+<div style="display:flex;flex-direction:column;gap:6px;height:100%;justify-content:flex-end"><span class="fig v" style="font-size:20px">High</span><div class="bv" style="height:80%;border-radius:8px"></div><span class="t">VC</span><span class="m">6 stories</span></div>
+<div style="display:flex;flex-direction:column;gap:6px;height:100%;justify-content:flex-end"><span class="fig b" style="font-size:20px">Low</span><div class="bb" style="height:18%;border-radius:8px"></div><span class="t">Rivals</span><span class="m">2 stories</span></div>
+</div>
+<p class="m">VC is running high: record acquisitions and three large rounds.</p>
+<button class="btn" style="align-self:flex-start">Play what's high · 3 min</button></div>
+<div class="ph"><div class="cap">Feeds · flow now vs usual</div>
+<div class="r"><span class="t" style="width:78px">Crunchbase</span><span class="bar"><i style="width:90%;background:var(--vc)"></i></span><span class="m">3x</span></div>
+<div class="r"><span class="t" style="width:78px">TC Venture</span><span class="bar"><i style="width:70%;background:var(--vc)"></i></span><span class="m">2x</span></div>
+<div class="r"><span class="t" style="width:78px">SaaStr</span><span class="bar"><i style="width:45%"></i></span><span class="m">usual</span></div>
+<div class="r"><span class="t" style="width:78px">Latent Space</span><span class="bar"><i style="width:40%"></i></span><span class="m">usual</span></div>
+<div class="r"><span class="t" style="width:78px">Zapier</span><span class="bar"><i style="width:12%;background:var(--rv)"></i></span><span class="m">slow</span></div>
+<div class="r"><span class="t" style="width:78px">Writer</span><span class="bar"></span><span class="m">dry 9 days</span></div>
+<p class="m" style="margin-top:auto">A dry feed is not a broken one. It gets checked less often.</p></div>
+</div>
+</div>
+</section>
+
+<section class="lens" id="minimal">
+<h2>Minimal <span>Start from removing things until it breaks.</span></h2>
+<div class="pair">
+<div class="d">
+<div class="note"><b class="n">9</b><h3>One line</h3><p>Home is a sentence and a play button. The three band names under it are the only other controls.</p><p><b>Feeds:</b> a plain list with one switch each, and a box to paste an address. No covers, no shelves.</p></div>
+<div class="ph" style="align-items:center;justify-content:center;text-align:center;gap:18px">
+<div style="font-size:23px;font-weight:800;letter-spacing:-.03em;line-height:1.1">Fourteen stories.<br>Twelve minutes.</div>
+<button class="play" aria-label="Play today"></button>
+<div class="r m"><span class="g">Industry</span><span>·</span><span class="v">VC</span><span>·</span><span class="b">Competitors</span></div></div>
+<div class="ph"><div class="cap">Sources · 28</div>
+<div class="li"><span class="t">SaaStr</span><i class="sw"></i></div>
+<div class="li"><span class="t">The Information</span><i class="sw"></i></div>
+<div class="li"><span class="t">Latent Space</span><i class="sw"></i></div>
+<div class="li"><span class="t">Workato</span><i class="sw"></i></div>
+<div class="li"><span class="t">Zapier</span><i class="sw"></i></div>
+<div class="li"><span class="t" style="color:var(--dim)">BBC News</span><i class="sw off"></i></div>
+<div class="card" style="margin-top:auto"><span class="m">Paste a site or feed address</span></div></div>
+</div>
+<div class="d">
+<div class="note"><b class="n">10</b><h3>No home</h3><p>There is no Home. The app opens on the listening screen for the first story, paused, with "1 of 14" in the corner. Pull down for the day's list.</p><p><b>Feeds:</b> gone as a place. A source appears only on the story it produced, with "mute this source" beside its name. Adding one lives in Settings.</p></div>
+<div class="ph"><div class="r sp"><span class="cap g">Industry · 1 of 14</span><span class="m">pull down for today</span></div>
+<div style="font-size:19px;font-weight:700;line-height:1.15">Terminal-Bench 4.1 and cost per task</div>
+<div class="r sp" style="border-bottom:2px solid var(--go);padding-bottom:4px"><b class="g">Astra</b><b>Fable 5.2</b></div>
+<div class="cap" style="text-align:center">Cost per task</div><div class="r sp"><span class="fig">1x</span><span class="fig">10x</span></div>
+<div class="cap" style="text-align:center">Artificial Analysis</div><div class="r sp t"><span>1 behind</span><span>1 ahead</span></div>
+<p class="t" style="margin-top:auto;color:var(--dim);border-top:1px solid var(--line);padding-top:8px">OpenAI says GPT-6.3 Astra beats Gemini 4 Neon and Claude Fable 5.2…</p>
+<div class="r" style="justify-content:center"><button class="play" style="width:52px;height:52px;transform:scale(.9)" aria-label="Play"></button></div></div>
+<div class="ph"><div class="r sp"><span class="cap v">VC · 7 of 14</span><span class="m">pull down for today</span></div>
+<div style="font-size:19px;font-weight:700;line-height:1.15">ARR growth drops sharply</div>
+<div class="r" style="align-items:flex-end;height:110px;gap:6px"><div style="flex:1;background:#555;height:100%;border-radius:5px 5px 0 0"></div><div style="flex:1;background:#555;height:93%;border-radius:5px 5px 0 0"></div><div style="flex:1;background:#555;height:74%;border-radius:5px 5px 0 0"></div><div class="bg" style="flex:1;height:30%;border-radius:5px 5px 0 0"></div></div>
+<div class="card"><span class="cap">From</span><div class="r sp"><span class="t">SaaStr</span><button class="pill">Mute this source</button></div><span class="m">11 stories from it this month</span></div>
+<p class="t" style="margin-top:auto;color:var(--dim);border-top:1px solid var(--line);padding-top:8px">Then it guided fiscal 2027 ending ARR growth to about 3 percent…</p></div>
+</div>
+</div>
+</section>
+
+<section class="pick" id="pick">
+<h2>What I'd build: 10 for listening, with 1's value ranking for sources</h2>
+<p>You said Home should be as simple as the listening screen. Design 10 takes that all the way: the listening screen is Home, and the day's list is one pull away. It also removes the question of what to do with a page of 28 feed covers, because sources show up only where they matter, on the story they produced.</p>
+<p>The one place a list of feeds still earns its keep is deciding which to keep. Design 1's ranking does that job best: stories earned per feed, and an offer to drop the ones that earned nothing. That needs one new thing in the app, a count of which feeds each day's stories came from, which the story files already record.</p>
+<p>If 10 feels too bare on first open, 9 is the fallback: the same simplicity with a sentence and a play button in front.</p>
+</section>
+</div>
+</body>
+</html>

@@ -1,0 +1,221 @@
+---
+/**
+ * The reading list, cleared by ear. A 12 s loop: the unread count falls as each item is heard and ticked,
+ * until the list says it is all caught up; then it fills again. With reduced motion it rests caught up.
+ */
+import Cover from "../Cover.astro";
+import Icon from "../Icon.astro";
+import Mark from "../Mark.astro";
+import { BOOK_COVER, TALK_THUMB } from "../../sources";
+
+const rows = [
+  { title: "Aggregation Theory", line: "Stratechery", read: "14 min read", heard: "6 min heard", source: "Stratechery" },
+  { title: "Superlinear Returns", line: "Paul Graham", read: "22 min read", heard: "8 min heard", source: "Paul Graham" },
+  { title: "Why rates did not move", line: "Noahpinion", read: "9 min read", heard: "4 min heard", source: "Noahpinion" },
+  { title: "Intro to Large Language Models", line: "Andrej Karpathy", read: "1 h watch", heard: "18 min heard", thumb: TALK_THUMB },
+  { title: "The Polyester Prince", line: "Part 1 of 9", read: "11 h read", heard: "1 h 2 min heard", book: BOOK_COVER },
+];
+
+// Row i is heard at AT[i] per cent of the 12 s loop; every row goes back to unread at 98%.
+const AT = [12, 24, 36, 48, 60];
+const rowCss = AT.map(
+  (at, i) => `
+  .bl-read-${i} { animation: bl-read-${i} 12s infinite; }
+  .bl-heard-${i} { animation: bl-heard-${i} 12s infinite; }
+  .bl-row-${i} { animation: bl-row-${i} 12s infinite; }
+  @keyframes bl-read-${i} { 0%, ${at}% { opacity: 1 } ${at + 2}%, 97% { opacity: 0 } 100% { opacity: 1 } }
+  @keyframes bl-heard-${i} { 0%, ${at}% { opacity: 0 } ${at + 2}%, 97% { opacity: 1 } 100% { opacity: 0 } }
+  @keyframes bl-row-${i} { 0%, ${at}% { opacity: 1 } ${at + 3}%, 97% { opacity: 0.55 } 100% { opacity: 1 } }`,
+).join("\n") + `
+  @media (prefers-reduced-motion: reduce) {
+    [class*="bl-read-"] { opacity: 0 !important; }
+    [class*="bl-heard-"] { opacity: 1 !important; }
+  }`;
+---
+
+<style is:global set:html={rowCss}></style>
+
+<div class="backlog card-line">
+  <div class="head">
+    <span class="t">Reading list</span>
+    <span class="count"><span class="n"></span> unread</span>
+  </div>
+  <ul>
+    {
+      rows.map((row, index) => (
+        <li class={`bl-row-${index}`}>
+          <Cover title={row.title} kind="article" size="2.6em" source={row.source} thumb={row.thumb} book={row.book} />
+          <span class="grow">
+            <b>{row.title}</b>
+            <small>{row.line}</small>
+          </span>
+          <span class="state">
+            <span class={`read bl-read-${index}`}>{row.read}</span>
+            <span class={`heard bl-heard-${index}`}><Icon name="check" size="1em" stroke={3} /> {row.heard}</span>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="done">
+    <Mark size="2.4em" />
+    <b>All caught up.</b>
+    <small>Everything on your list, heard.</small>
+  </div>
+</div>
+
+<style>
+  @property --n {
+    syntax: "<integer>";
+    initial-value: 214;
+    inherits: false;
+  }
+  .backlog {
+    position: relative;
+    font-size: 17px;
+    padding: 1.3em 1.4em 0.8em;
+    border-radius: 1.4em;
+    box-shadow: 6px 5px 0 var(--line), 0 40px 80px -40px rgba(37, 35, 58, 0.35);
+    overflow: hidden;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.6em;
+  }
+  .t {
+    font: 800 1.6em/1 var(--display);
+    letter-spacing: -0.04em;
+  }
+  .count {
+    font-weight: 800;
+    font-size: 0.9em;
+    padding: 0.45em 0.9em;
+    border-radius: 99px;
+    color: #7a2a20;
+    background: #fde8e4;
+    border: 2px solid var(--salmon);
+    font-variant-numeric: tabular-nums;
+    animation: count-tone 12s infinite;
+  }
+  .n {
+    animation: count 12s infinite;
+    counter-reset: n var(--n);
+  }
+  .n::after {
+    content: counter(n);
+  }
+  @keyframes count {
+    0%,
+    10% {
+      --n: 214;
+    }
+    62%,
+    97% {
+      --n: 0;
+    }
+    100% {
+      --n: 214;
+    }
+  }
+  @keyframes count-tone {
+    0%,
+    61% {
+      color: #7a2a20;
+      background: #fde8e4;
+      border-color: var(--salmon);
+    }
+    63%,
+    97% {
+      color: #24533d;
+      background: #e7f4ec;
+      border-color: var(--sage);
+    }
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+    padding: 0.7em 0.1em;
+    border-top: 1px solid var(--line);
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .grow b {
+    font-size: 1em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .grow small {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .state {
+    position: relative;
+    width: 8.6em;
+    height: 1.4em;
+    text-align: right;
+    font-size: 0.85em;
+    font-weight: 700;
+  }
+  .state > span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.35em;
+    white-space: nowrap;
+  }
+  .read {
+    color: var(--muted);
+  }
+  .heard {
+    color: var(--pen-ink);
+    opacity: 0;
+  }
+  .done {
+    position: absolute;
+    inset: 4.2em 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    background: color-mix(in oklab, var(--card) 92%, transparent);
+    opacity: 0;
+    animation: done 12s infinite;
+  }
+  .done b {
+    font: 800 1.9em/1 var(--display);
+    letter-spacing: -0.04em;
+    margin-top: 0.3em;
+  }
+  .done small {
+    color: var(--muted);
+  }
+  @keyframes done {
+    0%,
+    66% {
+      opacity: 0;
+    }
+    70%,
+    95% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .done {
+      opacity: 1;
+    }
+  }
+</style>

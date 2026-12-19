@@ -1,0 +1,29 @@
+{
+  "name": "@hello/clipper",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Retold Clipper: save the page you are on to Retold on this computer.",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build && wxt build -b firefox",
+    "zip": "wxt zip && wxt zip -b firefox",
+    "icons": "node scripts/icons.mjs",
+    "typecheck": "wxt prepare && tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "typescript": "catalog:",
+    "wxt": "^0.21.5"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "lucide-react": "^1.67.0",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}

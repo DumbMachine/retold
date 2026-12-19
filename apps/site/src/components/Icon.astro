@@ -1,0 +1,36 @@
+---
+/**
+ * A lucide icon, the set the app uses, inlined at build time so the page loads no icon font or script.
+ *   <Icon name="play" size="1em" fill />
+ */
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+interface Props {
+  name: string;
+  size?: string;
+  stroke?: number;
+  fill?: boolean;
+  class?: string;
+}
+
+const { name, size = "1em", stroke = 2.4, fill = false, class: className } = Astro.props;
+const require = createRequire(import.meta.url);
+const raw = readFileSync(require.resolve(`lucide-static/icons/${name}.svg`), "utf8");
+const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  width={size}
+  height={size}
+  fill={fill ? "currentColor" : "none"}
+  stroke="currentColor"
+  stroke-width={fill ? 0 : stroke}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  class={className}
+  set:html={inner}
+/>

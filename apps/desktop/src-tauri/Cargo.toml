@@ -1,0 +1,20 @@
+[package]
+name = "retold"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "retold_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+libc = "0.2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

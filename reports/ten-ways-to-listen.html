@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ten ways to listen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout idea: ten full-width boards, each its own colour world; an info column then four screens in a grid. */
+:root{color-scheme:dark;--page:#08080A;--ink:#F2F0EA;--dim:#A9A7A0;--rule:#34343A}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif}
+.top{max-width:1800px;margin:0 auto;padding:56px 24px 24px;display:flex;flex-direction:column;gap:20px}
+.top h1{margin:0;font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:clamp(40px,6vw,84px);line-height:1;text-wrap:balance}
+.top p{margin:0;max-width:66ch;font-size:17px;line-height:1.5;color:var(--dim)}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--rule);border-radius:999px;padding:8px 14px;font-size:13px}
+nav a:hover,nav a:focus-visible{background:var(--ink);color:var(--page);outline:none}
+main{max-width:1800px;margin:0 auto;padding:0 24px 80px;display:flex;flex-direction:column;gap:28px}
+.b{box-sizing:border-box;padding:40px;display:flex;flex-wrap:wrap;gap:40px;border-radius:28px;background:var(--g);color:var(--t);scroll-margin-top:16px}
+.b *{box-sizing:border-box;margin:0}
+.i{width:300px;flex:1 1 260px;max-width:340px;display:flex;flex-direction:column;gap:20px}
+.g{flex:999 1 560px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.c,.v{display:flex;flex-direction:column;gap:12px}
+.s{min-height:600px;border-radius:22px;padding:20px;background:var(--s);display:flex;flex-direction:column;gap:14px;font-size:14px;line-height:1.4}
+.d{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:700;line-height:1.05}
+.k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--m)}
+.m{font-size:12.5px;color:var(--m)}
+.r{display:flex;align-items:center;gap:10px}
+.p{border-radius:999px;padding:7px 13px;font-size:12.5px;border:1px solid var(--l);background:none;color:inherit;font-family:inherit;cursor:pointer}
+.p:hover{border-color:var(--t)}
+.p:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.a{background:var(--a);color:var(--o);border-color:var(--a);font-weight:600}
+.x{border-radius:12px;padding:12px;background:var(--u)}
+.q{width:40px;height:40px;border-radius:8px;flex:none;background:var(--a)}
+.w{height:56px;background:repeating-linear-gradient(90deg,var(--a) 0 3px,transparent 3px 7px);clip-path:polygon(0 45%,8% 20%,15% 40%,24% 5%,33% 35%,41% 15%,50% 42%,58% 0,67% 30%,76% 12%,85% 38%,93% 22%,100% 45%,100% 55%,93% 78%,85% 62%,76% 88%,67% 70%,58% 100%,50% 58%,41% 85%,33% 65%,24% 95%,15% 60%,8% 80%,0 55%)}
+.you{align-self:flex-end;max-width:88%;border-radius:14px 14px 2px 14px;padding:10px 12px;background:var(--a);color:var(--o)}
+.it{align-self:flex-start;max-width:88%;border-radius:14px 14px 14px 2px;padding:10px 12px;background:var(--u)}
+.bar{height:8px;border-radius:4px;background:var(--l)}
+.bar>div{height:8px;border-radius:4px;background:var(--a)}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.end{max-width:1800px;margin:0 auto;padding:0 24px 96px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.end h2{grid-column:1/-1;margin:0;font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:32px}
+.end div{border-top:1px solid var(--rule);padding-top:16px;display:flex;flex-direction:column;gap:8px}
+.end b{font-size:16px}.end span{color:var(--dim);font-size:14.5px;line-height:1.5}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Ten ways to listen</h1>
+<p>Ten designs for a personal station that keeps you up to date on your industry and your niche, each shown as four phone screens. 01 is today's Spotify-shaped layout. 02 and 03 are the radio and the talk-back. 04 to 10 build on those two: you tune in, it gets a few things wrong at first, you correct it by voice or a tap, and after that you just tune in. The field, feed names and stories are made-up examples.</p>
+<nav aria-label="Iterations">
+<a href="#n01">01 Shelf</a><a href="#n02">02 Station</a><a href="#n03">03 Talk back</a><a href="#n04">04 Two bands</a><a href="#n05">05 First week</a><a href="#n06">06 Presets</a><a href="#n07">07 The hour</a><a href="#n08">08 Call-in</a><a href="#n09">09 Watch</a><a href="#n10">10 Retune</a>
+</nav>
+</header>
+<main>
+<section class="b" id="n01" style="--g:#121212;--t:#F2F2F2;--s:#1C1C1C;--u:#2A2A2A;--m:#A7A7A7;--a:#3BD671;--o:#08210F;--l:#444444">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">01</div>
+<h2 class="d" style="font-size:44px">Shelf</h2>
+<p style="font-size:16px;line-height:1.45">Today's app with the shelves turned around. Stories written for you come first. Your feeds become the sources behind them.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>Four buttons in the player bar: more, less, deeper, ask.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>A taste file in plain words. Every line it learns can be undone.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 1 of 10</div><div style="height:6px;border-radius:3px;background:var(--l)"><div style="width:10%;height:6px;border-radius:3px;background:var(--a)"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s">
+<div class="k">Sunday · 7 stories · 14 min</div>
+<h3 class="d" style="font-size:26px">Made for you this morning</h3>
+<div class="r"><button class="p a" style="padding:12px 22px;font-size:14px">Play all</button><span class="m">Expires tonight</span></div>
+<div class="r"><div class="q"></div><div><div style="font-weight:600">The reusable upper stage finally flew twice</div><div class="m">3 sources · 3 min</div></div></div>
+<div class="r"><div class="q" style="background:#E8B04A"></div><div><div style="font-weight:600">SQLite gets a new write path</div><div class="m">2 sources · 2 min</div></div></div>
+<div class="r"><div class="q" style="background:#6FA8FF"></div><div><div style="font-weight:600">Why small ports are winning freight</div><div class="m">1 source · 4 min</div></div></div>
+<div class="r"><div class="q" style="background:#E27D9A"></div><div><div style="font-weight:600">A quiet week for chips, and why</div><div class="m">4 sources · 1 min</div></div></div>
+<div class="k" style="margin-top:auto">Sources</div>
+<div class="r"><div class="q" style="background:var(--u)"></div><div class="q" style="background:var(--u)"></div><div class="q" style="background:var(--u)"></div><div class="q" style="background:var(--u)"></div><span class="m">23 feeds</span></div>
+</div><p><b>Home.</b> <span class="m">A finite list for today, not an inbox. Feeds shrink to a row at the bottom.</span></p></div>
+<div class="c"><div class="s">
+<div style="height:200px;border-radius:14px;background:var(--a);padding:16px;display:flex;align-items:flex-end;color:var(--o)"><div class="d" style="font-size:24px">The reusable upper stage finally flew twice</div></div>
+<div class="m">Written for you from Low Orbit, Dry Dock and Paper Trail · today 06:10</div>
+<div style="height:4px;border-radius:2px;background:var(--l)"><div style="width:38%;height:4px;border-radius:2px;background:var(--t)"></div></div>
+<div class="r" style="justify-content:space-between"><span class="m">1:08</span><span class="m">3:02</span></div>
+<div class="r" style="justify-content:center;gap:16px"><button class="p">Back</button><button class="p a" style="padding:14px 26px">Pause</button><button class="p">Next</button></div>
+<div class="x v"><div class="k">Why this is here</div><p>You finished four of the last five launch stories and asked for the engineering, not the business.</p></div>
+<div class="x r" style="margin-top:auto;justify-content:space-between"><span>Hear the originals</span><span class="m">3 articles · 31 min</span></div>
+</div><p><b>A story.</b> <span class="m">One piece written from several posts. It says why it was picked and keeps the originals one tap away.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Player bar, expanded</div>
+<div class="r"><div class="q" style="background:#E8B04A"></div><div><div style="font-weight:600">SQLite gets a new write path</div><div class="m">The Kernel Letter, Field Notes</div></div></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<button class="p a" style="padding:18px 12px;border-radius:14px">More like this</button>
+<button class="p" style="padding:18px 12px;border-radius:14px">Less like this</button>
+<button class="p" style="padding:18px 12px;border-radius:14px">Go deeper</button>
+<button class="p" style="padding:18px 12px;border-radius:14px">Ask about it</button>
+</div>
+<div class="m">Keys: M more · L less · D deeper · A ask</div>
+<div class="x v" style="margin-top:auto;border:1px solid var(--a)"><div class="k" style="color:var(--a)">Noted</div><p>More database internals. I added one line to your taste file.</p><div class="r"><button class="p">Undo</button><button class="p">See the line</button></div></div>
+</div><p><b>Feedback.</b> <span class="m">One press, mid-sentence. The app says what it understood so a wrong guess is caught now.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Settings · Your taste</div>
+<h3 class="d" style="font-size:24px">What I know about you</h3>
+<div class="x">Space launch: the engineering, skip funding rounds.</div>
+<div class="x">Databases: internals over benchmarks.</div>
+<div class="x">Shipping and ports: long pieces are welcome.</div>
+<div class="x">Under two minutes unless I ask for deeper.</div>
+<button class="p" style="align-self:flex-start">Edit as text</button>
+<div class="k" style="margin-top:auto">Learned this week</div>
+<div class="r" style="justify-content:space-between"><span>+ More database internals</span><button class="p">Undo</button></div>
+<div class="r" style="justify-content:space-between"><span>− Fewer chip earnings</span><button class="p">Undo</button></div>
+</div><p><b>Taste file.</b> <span class="m">The agent's standing instruction, readable and editable. Learning shows up as lines you can reverse.</span></p></div>
+</div>
+</section>
+<section class="b" id="n02" style="--g:#0E1420;--t:#EEF2F8;--s:#172033;--u:#223049;--m:#A3B3CB;--a:#FFB454;--o:#2A1800;--l:#3B4C69">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">02</div>
+<h2 class="d" style="font-size:44px">Station</h2>
+<p style="font-size:16px;line-height:1.45">No lists at all. You open it and it is already talking. One dial sets how deep it goes, and skipping is the only other control.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>The dial and the skip. Where you leave the dial for a topic, and how soon you skip, are the signal.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>A depth per topic, shown back to you after every session.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 2 of 10</div><div style="height:6px;border-radius:3px;background:var(--l)"><div style="width:20%;height:6px;border-radius:3px;background:var(--a)"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s" style="align-items:center;text-align:center">
+<div class="k">On air · story 2 of about 7</div>
+<div style="width:220px;height:220px;border-radius:50%;border:2px solid var(--l);display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--a) 0 42%,transparent 42%)"><div style="width:180px;height:180px;border-radius:50%;background:var(--s);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div class="d" style="font-size:34px">Brief</div><div class="m">about 2 min</div></div></div>
+<div class="r" style="justify-content:space-between;width:100%"><span class="m">Headline</span><span class="m">Brief</span><span class="m">Full</span><span class="m">Everything</span></div>
+<h3 class="d" style="font-size:22px">Why small ports are winning freight</h3>
+<div class="m">from Dry Dock</div>
+<button class="p" style="margin-top:auto;padding:16px 40px;font-size:15px">Skip</button>
+</div><p><b>On air.</b> <span class="m">The whole app. Turn the dial mid-story and the telling stretches or tightens at the next paragraph.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">You skipped after 9 seconds</div>
+<h3 class="d" style="font-size:24px">Skipped. Which part?</h3>
+<p class="m">This card shows for five seconds, then goes away. No answer is fine.</p>
+<button class="p" style="padding:16px;border-radius:14px;text-align:left">The topic. Fewer chip earnings.</button>
+<button class="p" style="padding:16px;border-radius:14px;text-align:left">I already knew this.</button>
+<button class="p" style="padding:16px;border-radius:14px;text-align:left">Not now. Bring it back tonight.</button>
+<button class="p" style="padding:16px;border-radius:14px;text-align:left">The way it was told.</button>
+<div style="margin-top:auto;height:4px;border-radius:2px;background:var(--l)"><div style="width:60%;height:4px;border-radius:2px;background:var(--a)"></div></div>
+<div class="m">Next story has already started.</div>
+</div><p><b>The skip.</b> <span class="m">A skip alone is ambiguous, so it asks once, quietly, and never blocks the audio.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Hold the dial</div>
+<h3 class="d" style="font-size:24px">Why you're hearing this</h3>
+<div class="x v"><div class="k">Picked because</div><p>You kept the dial at Full for the last three freight stories.</p></div>
+<div class="x v"><div class="k">Told this way because</div><p>You skip when a story opens with background, so this one opened with what changed.</p></div>
+<div class="x v"><div class="k">Left out</div><p>Two near-duplicates from Paper Trail and Field Notes.</p></div>
+<div class="r" style="margin-top:auto"><button class="p">That's wrong</button><button class="p">Play the duplicates</button></div>
+</div><p><b>Why this.</b> <span class="m">Each choice the agent made for this story, in a sentence, with a way to say it guessed wrong.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Session over · 16 min</div>
+<h3 class="d" style="font-size:24px">Where you left the dial</h3>
+<div class="v" style="gap:16px">
+<div class="v" style="gap:6px"><div class="r" style="justify-content:space-between"><span>Freight and ports</span><span class="m">Full</span></div><div style="height:8px;border-radius:4px;background:var(--l)"><div style="width:72%;height:8px;border-radius:4px;background:var(--a)"></div></div></div>
+<div class="v" style="gap:6px"><div class="r" style="justify-content:space-between"><span>Space launch</span><span class="m">Brief</span></div><div style="height:8px;border-radius:4px;background:var(--l)"><div style="width:44%;height:8px;border-radius:4px;background:var(--a)"></div></div></div>
+<div class="v" style="gap:6px"><div class="r" style="justify-content:space-between"><span>Databases</span><span class="m">Everything</span></div><div style="height:8px;border-radius:4px;background:var(--l)"><div style="width:96%;height:8px;border-radius:4px;background:var(--a)"></div></div></div>
+<div class="v" style="gap:6px"><div class="r" style="justify-content:space-between"><span>Chips</span><span class="m">Headline</span></div><div style="height:8px;border-radius:4px;background:var(--l)"><div style="width:14%;height:8px;border-radius:4px;background:var(--a)"></div></div></div>
+</div>
+<p class="m">Tomorrow starts each topic here. Drag a bar to correct it.</p>
+<button class="p a" style="margin-top:auto;align-self:flex-start;padding:12px 20px">Keep these</button>
+</div><p><b>After.</b> <span class="m">What the session taught it, as four bars you can drag. Nothing is learned out of sight.</span></p></div>
+</div>
+</section>
+
+<section class="b" id="n03" style="--g:#17110F;--t:#F6EDE8;--s:#241A16;--u:#33251F;--m:#C4ADA3;--a:#FF7A59;--o:#2B0D03;--l:#55413A">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">03</div>
+<h2 class="d" style="font-size:44px">Talk back</h2>
+<p style="font-size:16px;line-height:1.45">The narrator can be interrupted. Hold a key, say anything, and it stops, answers, and carries on from the same sentence.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>Your own words, out loud. A question gets an answer. A complaint becomes an instruction.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>Everything you ever said to it, pinned to the sentence that was playing.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 3 of 10</div><div class="bar"><div style="width:30%"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s">
+<div class="k">Playing · 1:42 of 3:10</div>
+<h3 class="d" style="font-size:24px">SQLite gets a new write path</h3>
+<div class="w" style="margin:20px 0"></div>
+<p style="font-size:17px;line-height:1.5">…the change, proposed by Halvorsen in March, lets two writers commit <span style="color:var(--a)">without taking the same lock</span>, which is the part that…</p>
+<div class="x r" style="margin-top:auto;justify-content:space-between"><span>Hold <b>space</b> to talk</span><span class="m">or just start speaking</span></div>
+</div><p><b>Listening.</b> <span class="m">A waveform, the sentence being spoken, and one instruction. There is nothing else to press.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Paused at 1:44 · listening to you</div>
+<div class="you">Wait, who is Halvorsen?</div>
+<div class="it">A long-time contributor who maintains the pager. She wrote the lock code this change replaces. Dry Dock interviewed her in June.</div>
+<div class="you">Okay. Carry on.</div>
+<div class="it m">Resuming from “lets two writers commit…”</div>
+<div class="x v" style="margin-top:auto"><div class="k">It also did this</div><p>Next time her name comes up, I'll say who she is in half a sentence.</p></div>
+</div><p><b>A question.</b> <span class="m">It answers from the sources, then rewinds a few words so you don't lose your place.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Paused at 0:31 · listening to you</div>
+<div class="you">This is too basic. I work with this stuff every day.</div>
+<div class="it">Understood. I'll stop defining terms in database stories. I changed one line of my instructions:</div>
+<div class="x v mono" style="font-size:12.5px"><div style="text-decoration:line-through;color:var(--m)">Databases: explain terms like WAL and pager.</div><div style="color:var(--a)">Databases: assume working knowledge. Skip definitions. Spend the time on trade-offs.</div></div>
+<div class="r"><button class="p a">Yes, that</button><button class="p">Not quite</button></div>
+<div class="it m" style="margin-top:auto">Restarting this story at that level.</div>
+</div><p><b>A complaint.</b> <span class="m">You speak loosely. It writes the precise rule, reads it back, and re-tells the story under the new rule.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Things you've told me</div>
+<div class="you">That port piece last week was exactly right.</div>
+<div class="it">Tuesday, “Why small ports are winning freight”. You heard all four minutes. What was right about it?</div>
+<div class="you">It followed one ship the whole way.</div>
+<div class="it">Noted: tell logistics stories through one concrete case.</div>
+<div class="k" style="margin-top:auto">Earlier</div>
+<div class="r" style="justify-content:space-between"><span>“Too basic”</span><span class="m">Sun · SQLite, 0:31</span></div>
+<div class="r" style="justify-content:space-between"><span>“Stop saying game changer”</span><span class="m">Fri · Chips, 0:12</span></div>
+</div><p><b>History.</b> <span class="m">Talk about something from days ago. It finds the moment, asks what you meant, and turns it into a rule.</span></p></div>
+</div>
+</section>
+
+<section class="b" id="n04" style="--g:#0F1714;--t:#EAF4F0;--s:#18241F;--u:#22332C;--m:#A0B9B0;--a:#7BE0C3;--o:#04241A;--l:#3A5148">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">04</div>
+<h2 class="d" style="font-size:44px">Two bands</h2>
+<p style="font-size:16px;line-height:1.45">One tuner, two bands. Industry is the wide view of your field. Niche is the narrow corner you work in. Slide between them like a radio dial.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>Slide the tuner. Say “too wide” or “too narrow” and the band edges move.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>Where each band starts and ends, in your words, and the blend you settle on.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 4 of 10</div><div class="bar"><div style="width:40%"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s">
+<div class="k">Tuner</div>
+<div class="r" style="justify-content:space-between"><b>Industry</b><b style="color:var(--a)">Niche</b></div>
+<div style="position:relative;height:64px;border-radius:12px;background:repeating-linear-gradient(90deg,var(--l) 0 1px,transparent 1px 12px),var(--u)"><div style="position:absolute;left:68%;top:0;width:3px;height:64px;background:var(--a)"></div></div>
+<div class="r" style="justify-content:space-between"><span class="m">AI developer tools</span><span class="m">on-device speech</span></div>
+<div class="x v"><div class="k">On air now</div><b>A 40 MB voice model that runs on a watch</b><div class="m">Niche · 2 min · from Small Weights</div></div>
+<div class="x v"><div class="k">Up next</div><div class="m">Two agent frameworks merged · Industry · 1 min</div></div>
+<div class="r" style="margin-top:auto"><button class="p a" style="padding:12px 22px">Pause</button><button class="p">Skip</button></div>
+</div><p><b>The tuner.</b> <span class="m">The whole home screen. The needle sits where you left it and the station is already playing.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Industry band · 6 min today</div>
+<h3 class="d" style="font-size:24px">What moved in AI developer tools</h3>
+<div class="x r" style="justify-content:space-between"><span>Two agent frameworks merged</span><span class="m">1 min</span></div>
+<div class="x r" style="justify-content:space-between"><span>A big editor made its model picker free</span><span class="m">1 min</span></div>
+<div class="x r" style="justify-content:space-between"><span>Pricing changed at three API vendors</span><span class="m">2 min</span></div>
+<div class="x r" style="justify-content:space-between"><span>One line each on five smaller things</span><span class="m">2 min</span></div>
+<p class="m" style="margin-top:auto">Short, wide, and finished in six minutes. Enough to not be surprised in a meeting.</p>
+</div><p><b>Industry.</b> <span class="m">Many items told briefly. The aim is awareness, so nothing here runs long unless you ask.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Niche band · 11 min today</div>
+<h3 class="d" style="font-size:24px">On-device speech, properly</h3>
+<div class="x v" style="border:1px solid var(--a)"><b>A 40 MB voice model that runs on a watch</b><div class="m">How they got it that small, and what it costs in quality · 5 min</div></div>
+<div class="x v"><b>Streaming versus chunked synthesis, measured</b><div class="m">Numbers from two posts that disagree · 4 min</div></div>
+<div class="x v"><b>A maintainer explains a breaking change</b><div class="m">2 min</div></div>
+<p class="m" style="margin-top:auto">Few items, told in depth, with the detail an insider wants.</p>
+</div><p><b>Niche.</b> <span class="m">The same day, the other band. Fewer stories, each one opened up, because this is your actual work.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Band edges</div>
+<div class="you">That wasn't my niche. I don't care about speech recognition, only synthesis.</div>
+<div class="it">Moved. Niche now ends at speech synthesis. Recognition goes to Industry, one line at most.</div>
+<div class="x v"><div class="k">Niche is</div><p>Text to speech that runs locally: models, latency, voices, licensing.</p></div>
+<div class="x v"><div class="k">Niche is not</div><p>Recognition, cloud voice APIs, voice cloning drama.</p></div>
+<div class="r" style="margin-top:auto"><button class="p">Edit the edges</button><button class="p">Undo that move</button></div>
+</div><p><b>The edges.</b> <span class="m">A wrong pick is fixed by saying which band it belongs in. The boundary is two short paragraphs you can read.</span></p></div>
+</div>
+</section>
+
+<section class="b" id="n05" style="--g:#1A1410;--t:#F7EFE6;--s:#271E18;--u:#362A22;--m:#C7B3A2;--a:#F2C14E;--o:#2B1D00;--l:#5A483B">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">05</div>
+<h2 class="d" style="font-size:44px">First week</h2>
+<p style="font-size:16px;line-height:1.45">The station admits it is guessing at the start. It asks a lot on day one, less each day, and by the second week it stops asking and you just tune in.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>One tap for “that was a miss”. It tells you what it will change, then asks less often.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>How sure it is of each thing it believes about you, and which misses taught it.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 5 of 10</div><div class="bar"><div style="width:50%"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s">
+<div class="k">Day 1 · still guessing</div>
+<h3 class="d" style="font-size:24px">Tell me your field in a sentence</h3>
+<div class="you">I build a local reader app that speaks articles. I want AI dev tools broadly and on-device speech closely.</div>
+<div class="it">Good. I'll play five short samples. Say yes or no. It takes two minutes.</div>
+<div class="x v"><div class="k">Sample 2 of 5</div><b>A new quantisation trick for small voice models</b></div>
+<div class="r" style="margin-top:auto"><button class="p a" style="padding:14px 26px">Yes, my world</button><button class="p" style="padding:14px 26px">No</button></div>
+</div><p><b>Day one.</b> <span class="m">One sentence and five samples, then it starts playing. No topic checklist, no onboarding form.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Day 2 · a miss</div>
+<div class="x v"><div class="k">Just played</div><b>A voice assistant raised a large round</b><div class="m">Industry · 1 min</div></div>
+<button class="p" style="padding:16px;border-radius:14px;border-color:var(--a);color:var(--a)">That was a miss</button>
+<div class="it">Sorry. I guessed funding news counts as industry news. I'll drop funding unless it changes a tool you could use.</div>
+<div class="r"><button class="p a">Right</button><button class="p">No, the problem was something else</button></div>
+<div class="x v" style="margin-top:auto"><div class="k">Misses so far</div><div class="m">4 on day one · 2 today</div></div>
+</div><p><b>A miss.</b> <span class="m">Bad picks are expected early. One tap flags it, and it states its own diagnosis so you can correct that too.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Day 4 · how sure I am</div>
+<div class="v"><div class="r" style="justify-content:space-between"><span>You want local speech synthesis in depth</span><span class="m">sure</span></div><div class="bar"><div style="width:94%"></div></div></div>
+<div class="v"><div class="r" style="justify-content:space-between"><span>No funding news</span><span class="m">sure</span></div><div class="bar"><div style="width:88%"></div></div></div>
+<div class="v"><div class="r" style="justify-content:space-between"><span>Agent frameworks: brief only</span><span class="m">fairly</span></div><div class="bar"><div style="width:60%"></div></div></div>
+<div class="v"><div class="r" style="justify-content:space-between"><span>You like maintainers' own posts</span><span class="m">a hunch</span></div><div class="bar"><div style="width:28%"></div></div></div>
+<p class="m" style="margin-top:auto">I only ask about hunches now. Today: one question.</p>
+</div><p><b>Day four.</b> <span class="m">It shows what it believes and how firmly. Questions are spent only where it is unsure.</span></p></div>
+<div class="c"><div class="s" style="justify-content:center;align-items:center;text-align:center">
+<div class="k">Day 9</div>
+<h3 class="d" style="font-size:30px">I'll stop asking now.</h3>
+<p style="font-size:16px">No misses in three days. From here you just tune in.</p>
+<button class="p a" style="padding:18px 44px;font-size:16px">Tune in</button>
+<p class="m">You can still say “miss” at any time. If I get three in a week I'll start asking again.</p>
+</div><p><b>Settled.</b> <span class="m">The payoff. The controls fall away and what remains is one button and a station that knows you.</span></p></div>
+</div>
+</section>
+
+<section class="b" id="n06" style="--g:#120F1C;--t:#F0EDFA;--s:#1D1830;--u:#2A2344;--m:#ADA6C8;--a:#B79CFF;--o:#190B3A;--l:#453B66">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">06</div>
+<h2 class="d" style="font-size:44px">Presets</h2>
+<p style="font-size:16px;line-height:1.45">Car-radio buttons. Each one is a station with its own instructions, and switching is instant. Speak a new station into existence when you need one.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>Switching away is feedback. So is how long you stay. Each station learns on its own.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>Where you left each station, so switching back resumes the same sentence.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 6 of 10</div><div class="bar"><div style="width:60%"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s">
+<div class="k">On air · preset 2</div>
+<h3 class="d" style="font-size:24px">My niche</h3>
+<div class="w"></div>
+<div class="m">Streaming versus chunked synthesis, measured · 1:20 of 4:00</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto">
+<button class="p" style="border-radius:12px;padding:14px 6px"><b>1</b><div class="m">Industry</div></button>
+<button class="p a" style="border-radius:12px;padding:14px 6px"><b>2</b><div>Niche</div></button>
+<button class="p" style="border-radius:12px;padding:14px 6px"><b>3</b><div class="m">Rivals</div></button>
+<button class="p" style="border-radius:12px;padding:14px 6px"><b>4</b><div class="m">Deep cut</div></button>
+<button class="p" style="border-radius:12px;padding:14px 6px"><b>5</b><div class="m">Outside</div></button>
+<button class="p" style="border-radius:12px;padding:14px 6px;border-style:dashed"><b>+</b><div class="m">New</div></button>
+</div>
+</div><p><b>Presets.</b> <span class="m">Six buttons under the player. One press changes what the app is for, with no menus.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Switched · 2 → 3</div>
+<div class="x v" style="opacity:.7"><div class="k">Parked</div><b>Streaming versus chunked</b><div class="m">Niche · held at 1:20</div></div>
+<div class="x v" style="border:1px solid var(--a)"><div class="k" style="color:var(--a)">Now</div><b>Rivals: what the other reader apps shipped this week</b><div class="m">3 apps, 4 changes · 3 min</div></div>
+<div class="it">Two of them added a voice. Neither runs locally.</div>
+<p class="m" style="margin-top:auto">You left Niche mid-story after 80 seconds. I won't count that as a miss, because you came from a meeting reminder.</p>
+</div><p><b>Switching.</b> <span class="m">The old station is parked at the sentence. It tells you how it read the switch, so it doesn't learn the wrong thing.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Hold + to speak a station</div>
+<div class="you">Make me one on that licensing fight over voice datasets. Just for this week.</div>
+<div class="it">Station “Voice dataset licensing”. It ends Sunday. I found 9 posts so far. The first episode is 4 minutes.</div>
+<div class="x v"><div class="k">Preset 6</div><b>Voice dataset licensing</b><div class="m">Temporary · 6 days left · 1 episode ready</div></div>
+<div class="r" style="margin-top:auto"><button class="p a">Play it</button><button class="p">Keep it for good</button></div>
+</div><p><b>New station.</b> <span class="m">A passing interest gets its own button and an end date, so it never pollutes your main stations.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Each preset, in a line</div>
+<div class="x"><b>1 Industry.</b> <span class="m">Wide, brief, no funding.</span></div>
+<div class="x"><b>2 Niche.</b> <span class="m">Local synthesis, in depth, numbers first.</span></div>
+<div class="x"><b>3 Rivals.</b> <span class="m">Only what shipped. No opinions about it.</span></div>
+<div class="x"><b>4 Deep cut.</b> <span class="m">One long original a day, read in full.</span></div>
+<div class="x"><b>5 Outside.</b> <span class="m">Anything but my field. Surprise me.</span></div>
+<p class="m" style="margin-top:auto">Hold a preset to hear its instructions read out, and change them by talking.</p>
+</div><p><b>Instructions.</b> <span class="m">Every station is one readable line that grows as it learns. Mood changes by switching, not by retraining.</span></p></div>
+</div>
+</section>
+
+<section class="b" id="n07" style="--g:#E9E3D5;--t:#1B1B1B;--s:#FBF8F0;--u:#EFE9DB;--m:#575246;--a:#C2341D;--o:#FFFFFF;--l:#C9C1AE">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">07</div>
+<h2 class="d" style="font-size:44px">The hour</h2>
+<p style="font-size:16px;line-height:1.45">Borrowed from news radio. The hour has a fixed shape, and whenever you tune in it first tells you what happened since you last listened.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>Stretch or shrink a segment of the hour. Say “skip to the niche part”.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>The moment you last tuned out, so catching up is exact.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 7 of 10</div><div class="bar"><div style="width:70%"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s" style="align-items:center">
+<div class="k" style="align-self:flex-start">The shape of your hour</div>
+<div style="width:230px;height:230px;border-radius:50%;background:conic-gradient(var(--a) 0 12%,#D9A441 12% 45%,#4F7A6B 45% 80%,#7C6FA8 80% 92%,var(--l) 92%);display:flex;align-items:center;justify-content:center"><div style="width:150px;height:150px;border-radius:50%;background:var(--s);display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="d" style="font-size:30px">:14</div><div class="m">in Industry</div></div></div>
+<div class="v" style="align-self:stretch;gap:8px">
+<div class="r"><div class="q" style="width:12px;height:12px"></div><span>Since you left</span><span class="m" style="margin-left:auto">2 min</span></div>
+<div class="r"><div class="q" style="width:12px;height:12px;background:#D9A441"></div><span>Industry round</span><span class="m" style="margin-left:auto">6 min</span></div>
+<div class="r"><div class="q" style="width:12px;height:12px;background:#4F7A6B"></div><span>Niche, in depth</span><span class="m" style="margin-left:auto">8 min</span></div>
+<div class="r"><div class="q" style="width:12px;height:12px;background:#7C6FA8"></div><span>One from outside</span><span class="m" style="margin-left:auto">2 min</span></div>
+</div>
+</div><p><b>The clock.</b> <span class="m">You always know where you are in the programme and how long until the part you care about.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">You were away 2 days, 6 hours</div>
+<h3 class="d" style="font-size:24px">Since you left</h3>
+<div class="x"><b>Industry.</b> Two agent frameworks merged. One vendor cut prices by half.</div>
+<div class="x"><b>Niche.</b> The watch-sized voice model shipped. A breaking change landed in the library you use.</div>
+<div class="x"><b>Nothing else you'd want.</b> <span class="m">43 other posts, none past your bar.</span></div>
+<div class="r" style="margin-top:auto"><button class="p a">More on the breaking change</button><button class="p">On with the hour</button></div>
+</div><p><b>Catch-up.</b> <span class="m">Two minutes that close the gap, sized to how long you were gone. A week away is still two minutes.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">A slow day</div>
+<h3 class="d" style="font-size:24px">Nothing happened in your niche today.</h3>
+<p>I won't pretend otherwise. Three choices:</p>
+<button class="p" style="padding:14px;border-radius:14px;text-align:left"><b>A long original</b><div class="m">The best synthesis post of the year you haven't heard · 18 min</div></button>
+<button class="p" style="padding:14px;border-radius:14px;text-align:left"><b>More industry</b><div class="m">Stretch the round to fill the time</div></button>
+<button class="p" style="padding:14px;border-radius:14px;text-align:left"><b>Stop here</b><div class="m">Today was 8 minutes. That's fine.</div></button>
+</div><p><b>Quiet day.</b> <span class="m">It says so plainly and never pads. Trust in the busy days comes from honesty on the empty ones.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Reshape the hour</div>
+<div class="you">Niche first. And make the outside bit shorter.</div>
+<div class="it">Done from the next hour. Niche opens, 8 minutes. Outside is now one minute.</div>
+<div class="r" style="gap:4px;height:40px;align-items:stretch"><div style="flex:2;border-radius:6px;background:var(--a)"></div><div style="flex:8;border-radius:6px;background:#4F7A6B"></div><div style="flex:6;border-radius:6px;background:#D9A441"></div><div style="flex:1;border-radius:6px;background:#7C6FA8"></div></div>
+<div class="m">Drag the edges to change lengths</div>
+<div class="x v" style="margin-top:auto"><div class="k">Weekends</div><p>Shape differs: one long niche piece, no industry round.</p></div>
+</div><p><b>The format.</b> <span class="m">You shape the programme, not the playlist. Content changes daily while the structure stays yours.</span></p></div>
+</div>
+</section>
+
+<section class="b" id="n08" style="--g:#0B1A1E;--t:#EAF3F4;--s:#12262C;--u:#1C363D;--m:#9DB9BF;--a:#E6D36A;--o:#2A2400;--l:#35545C">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">08</div>
+<h2 class="d" style="font-size:44px">Call-in</h2>
+<p style="font-size:16px;line-height:1.45">You are the station's only caller. Leave a voice note whenever something crosses your mind, and tomorrow's show answers it on air.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>Voice notes: a request, a correction, a complaint. No need to wait for a reply.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>Every request and what it did about it. It owns up on air when it was wrong.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 8 of 10</div><div class="bar"><div style="width:80%"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s" style="align-items:center;text-align:center">
+<div class="k">Leave a note · the show keeps playing, quieter</div>
+<div style="width:150px;height:150px;border-radius:50%;background:var(--a);display:flex;align-items:center;justify-content:center;color:var(--o)"><div class="d" style="font-size:20px">Recording</div></div>
+<div class="w" style="width:100%"></div>
+<p style="font-size:16px">“Look into whether that watch model's licence lets me ship it. And I keep hearing about some new phonemizer, what is that?”</p>
+<div class="m" style="margin-top:auto">Let go to send. It will be answered in tomorrow's show, or sooner if it's quick.</div>
+</div><p><b>A note.</b> <span class="m">Asking costs three seconds and does not stop the audio. The agent does the research on its own time.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Monday · opening the show</div>
+<h3 class="d" style="font-size:24px">You asked two things yesterday</h3>
+<div class="x v" style="border:1px solid var(--a)"><div class="k" style="color:var(--a)">The licence</div><p>You can ship it. The weights are permissive. The voices are not: two of them forbid commercial use.</p><div class="m">I read the licence file and the model card · 1 min</div></div>
+<div class="x v"><div class="k">The phonemizer</div><p>A rewrite that drops a heavy dependency. Worth five minutes, coming up after the industry round.</p></div>
+<div class="r" style="margin-top:auto"><button class="p a">Play</button><button class="p">Read the licence to me</button></div>
+</div><p><b>Answered.</b> <span class="m">The next show opens with your questions. It says what it read to get the answer.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">A correction, on air</div>
+<div class="it"><b>Before we start.</b> On Friday I said the new model runs at twelve times real time. That was on a desktop chip. On a phone it is about three. Small Weights corrected their post, and so do I.</div>
+<div class="x v"><div class="k">Why you're hearing this</div><p>You heard the wrong figure, and you marked that story “more”.</p></div>
+<div class="r"><button class="p">Thanks</button><button class="p">Check that source harder from now on</button></div>
+<p class="m" style="margin-top:auto">Corrections are only played to you if you heard the original.</p>
+</div><p><b>Owning up.</b> <span class="m">When a source or the agent was wrong, the station says so, as a broadcaster would.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Your notes shape the station</div>
+<div class="x v"><b>“Is it shippable?”</b><div class="m">Asked 4 times. I now check the licence on every model story without being asked.</div></div>
+<div class="x v"><b>“What is that?”</b><div class="m">Asked about 3 tools. I now explain a new name the first time it appears.</div></div>
+<div class="x v"><b>“Stop with the hype words”</b><div class="m">Said once. Applied since Dec 2.</div></div>
+<div class="r" style="margin-top:auto"><button class="p">All 23 notes</button><button class="p">Undo a rule</button></div>
+</div><p><b>Standing orders.</b> <span class="m">A question asked more than once turns into something it does unprompted.</span></p></div>
+</div>
+</section>
+
+<section class="b" id="n09" style="--g:#0B0B10;--t:#F3EFEA;--s:#16161D;--u:#22222C;--m:#AAA6B4;--a:#F6B98F;--o:#2B1404;--l:#3F3F4D">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">09</div>
+<h2 class="d" style="font-size:44px">Watch</h2>
+<p style="font-size:16px;line-height:1.45">Most days nothing in your niche needs you. This station stays silent until something crosses your bar, then breaks in with a bulletin.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>After each bulletin: worth it, or not worth it. That moves the bar.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>A watchlist of names and the bar for each, set by which interruptions you thanked it for.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 9 of 10</div><div class="bar"><div style="width:90%"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s" style="justify-content:center;align-items:center;text-align:center">
+<div style="width:160px;height:160px;border-radius:50%;border:2px solid var(--l);display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;border-radius:50%;background:var(--a)"></div></div>
+<h3 class="d" style="font-size:30px">All quiet.</h3>
+<p>I read 212 posts since this morning. None of them needs you.</p>
+<div class="m">Last bulletin: Thursday 16:40</div>
+<button class="p" style="margin-top:20px">Play something anyway</button>
+</div><p><b>Quiet.</b> <span class="m">The default state is silence with a receipt. Knowing nothing happened is the product.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Watching for you</div>
+<div class="x r" style="justify-content:space-between"><b>The speech library you ship</b><span class="m">any release</span></div>
+<div class="x r" style="justify-content:space-between"><b>The default voice model</b><span class="m">licence or weights change</span></div>
+<div class="x r" style="justify-content:space-between"><b>Three rival reader apps</b><span class="m">when they ship audio</span></div>
+<div class="x r" style="justify-content:space-between"><b>“local speech synthesis”</b><span class="m">only if it's a first</span></div>
+<div class="x r" style="justify-content:space-between;border:1px dashed var(--a)"><span>Suggested: the phonemizer rewrite</span><button class="p">Watch</button></div>
+<button class="p" style="margin-top:auto;align-self:flex-start">Add by saying a name</button>
+</div><p><b>The list.</b> <span class="m">Names, not topics. It proposes additions from what you asked about and what your work depends on.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Bulletin · 14:02</div>
+<div class="x v" style="border:1px solid var(--a);padding:18px"><div class="k" style="color:var(--a)">Breaking in</div>
+<p style="font-size:18px;line-height:1.35"><b>The speech library you ship released a version that renames the streaming option.</b></p>
+<div class="m">40 seconds · from the maintainer's release notes</div>
+<div class="r"><button class="p a" style="padding:12px 22px">Play</button><button class="p">Later</button></div></div>
+<p class="m">Your code calls the old name in one place. I can tell you which line on air.</p>
+<div class="k" style="margin-top:auto">After it plays</div>
+<div class="r"><button class="p">Worth it</button><button class="p">Not worth interrupting</button></div>
+</div><p><b>Bulletin.</b> <span class="m">Short, sourced, and tied to why it matters to you. Then one question that tunes every future interruption.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Where your bar sits</div>
+<div class="v"><div class="r" style="justify-content:space-between"><span>Things you depend on</span><span class="m">interrupt always</span></div><div class="bar"><div style="width:95%"></div></div></div>
+<div class="v"><div class="r" style="justify-content:space-between"><span>Rivals</span><span class="m">interrupt if it's audio</span></div><div class="bar"><div style="width:55%"></div></div></div>
+<div class="v"><div class="r" style="justify-content:space-between"><span>Industry at large</span><span class="m">never interrupt</span></div><div class="bar"><div style="width:8%"></div></div></div>
+<div class="x v" style="margin-top:auto"><div class="k">This month</div><p>6 bulletins. You said “worth it” to 5. I raised the bar on rivals after the sixth.</p></div>
+</div><p><b>The bar.</b> <span class="m">A record of how often it spoke and how often it was right to. Fewer, better interruptions over time.</span></p></div>
+</div>
+</section>
+
+<section class="b" id="n10" style="--g:#101010;--t:#F4F1E8;--s:#1B1B1B;--u:#292929;--m:#ABABAB;--a:#8FB4FF;--o:#06183D;--l:#484848">
+<div class="i">
+<div class="d" style="font-size:120px;color:var(--a)">10</div>
+<h2 class="d" style="font-size:44px">Retune</h2>
+<p style="font-size:16px;line-height:1.45">A station that has learned you should never need wiping. When it drifts or you change, you turn it back to a date, or try another version of it, and keep what it knows.</p>
+<div class="v"><div class="k">Feedback while listening</div><p>“It used to be better.” It finds when, plays you the difference, and lets you choose.</p></div>
+<div class="v"><div class="k">What it remembers</div><p>Every version of its own instructions, dated, each one still playable.</p></div>
+<div class="v" style="margin-top:auto"><div class="k">Distance from today's app · 10 of 10</div><div class="bar"><div style="width:100%"></div></div></div>
+</div>
+<div class="g">
+<div class="c"><div class="s">
+<div class="k">Your station over time</div>
+<div class="v" style="gap:0">
+<div class="r" style="align-items:flex-start"><div style="width:12px;height:12px;border-radius:50%;background:var(--m);margin-top:4px;flex:none"></div><div style="padding-bottom:16px"><b>Sep · first week</b><div class="m">Guessing. 11 misses.</div></div></div>
+<div class="r" style="align-items:flex-start"><div style="width:12px;height:12px;border-radius:50%;background:var(--m);margin-top:4px;flex:none"></div><div style="padding-bottom:16px"><b>Oct · settled</b><div class="m">Niche = local synthesis. You tuned in daily.</div></div></div>
+<div class="r" style="align-items:flex-start"><div style="width:12px;height:12px;border-radius:50%;background:var(--m);margin-top:4px;flex:none"></div><div style="padding-bottom:16px"><b>Nov · widened</b><div class="m">You asked about agents a lot. Industry grew.</div></div></div>
+<div class="r" style="align-items:flex-start"><div style="width:12px;height:12px;border-radius:50%;border:2px solid var(--a);margin-top:4px;flex:none"></div><div><b style="color:var(--a)">Dec · now</b><div class="m">You skip more. Sessions are shorter.</div></div></div>
+</div>
+<div class="it" style="margin-top:auto">I think I over-learned November. Want to hear October's station on today's news?</div>
+</div><p><b>History.</b> <span class="m">The station's own life story. It notices when you seem less happy and says so first.</span></p></div>
+<div class="c"><div class="s" style="align-items:center;text-align:center">
+<div class="k">Turn it back</div>
+<div style="width:210px;height:210px;border-radius:50%;border:2px solid var(--l);background:conic-gradient(var(--a) 0 66%,transparent 66%);display:flex;align-items:center;justify-content:center"><div style="width:170px;height:170px;border-radius:50%;background:var(--s);display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="d" style="font-size:28px">Oct 24</div><div class="m">revision 9 of 14</div></div></div>
+<p>Same stories as today, chosen and told the way it would have on that date.</p>
+<div class="r"><button class="p a" style="padding:12px 20px">Hear October</button><button class="p" style="padding:12px 20px">Hear now</button></div>
+<p class="m" style="margin-top:auto">Nothing is erased by turning the dial. You're only choosing which version plays.</p>
+</div><p><b>The dial.</b> <span class="m">Rolling back is a knob with a preview, not a reset button. You compare by ear before deciding.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">What changed between them</div>
+<div class="x v"><div class="k">October said</div><p>Industry: six minutes, brief.</p></div>
+<div class="x v" style="border:1px solid var(--a)"><div class="k" style="color:var(--a)">Now says</div><p>Industry: fourteen minutes, agents in depth.</p></div>
+<p class="m">Three other lines differ. This is the one behind most of your skips.</p>
+<div class="v" style="margin-top:auto">
+<button class="p a" style="padding:12px;border-radius:12px">Go back to October, keep the rest</button>
+<button class="p" style="padding:12px;border-radius:12px">Keep now, shorten industry only</button>
+<button class="p" style="padding:12px;border-radius:12px">Start over from nothing</button>
+</div>
+</div><p><b>The choice.</b> <span class="m">It pinpoints the line that went wrong. A full reset exists, but a one-line repair is offered first.</span></p></div>
+<div class="c"><div class="s">
+<div class="k">Same station, another way</div>
+<p class="m">One press. Your taste stays. Only the telling changes.</p>
+<button class="p a" style="padding:14px;border-radius:14px;text-align:left"><b>As usual</b><div>Insider, numbers first</div></button>
+<button class="p" style="padding:14px;border-radius:14px;text-align:left"><b>As a sceptic</b><div class="m">What's weak in each story</div></button>
+<button class="p" style="padding:14px;border-radius:14px;text-align:left"><b>As if I'd been away a year</b><div class="m">With the background put back in</div></button>
+<button class="p" style="padding:14px;border-radius:14px;text-align:left"><b>For someone I'm sending it to</b><div class="m">No shorthand, 5 minutes</div></button>
+<p class="m" style="margin-top:auto">Modes don't teach the station anything. They're a change of mood, not of mind.</p>
+</div><p><b>Modes.</b> <span class="m">Variety without retraining. Switch how it talks today and your learned station is untouched tomorrow.</span></p></div>
+</div>
+</section>
+</main>
+<section class="end">
+<h2>What holds across all ten</h2>
+<div><b>The instruction is always readable</b><span>Taste file, bars, brief, map or constitution: every version shows what the agent believes about you in a form you can read and correct.</span></div>
+<div><b>Feedback is answered at once</b><span>Whatever the gesture, the agent says what it understood and what it changed, so a wrong guess is caught while you still remember what you meant.</span></div>
+<div><b>History is addressable</b><span>You can point at something from last week in loose words. It finds the moment and asks what you meant before it learns from it.</span></div>
+<div><b>The end state is one button</b><span>Controls are for the first week and for the day something feels off. Once it knows you, you tune in and nothing else is asked of you.</span></div>
+</section>
+</body>
+</html>

@@ -1,0 +1,22 @@
+---
+/** A MacBook: the lid around a 16:10 screen, and the base. The screen is a container: its parts are sized in em. */
+interface Props {
+  font?: string;
+  class?: string;
+  label?: string;
+}
+const { font = "1.55cqi", class: className, label = "Retold on a Mac" } = Astro.props;
+---
+
+<figure class:list={["device mac", className]} aria-label={label}>
+  <div class="lid">
+    <div class="screen"><div class="screen-inner" style={`--screen-font:${font}`}><slot /></div></div>
+  </div>
+  <div class="base"></div>
+</figure>
+
+<style>
+  figure {
+    margin: 0;
+  }
+</style>

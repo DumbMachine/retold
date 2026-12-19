@@ -1,0 +1,41 @@
+---
+/** The phone's status line. */
+---
+
+<div class="status">
+  <b>9:41</b>
+  <span class="icons">
+    <svg viewBox="0 0 18 12" width="1.3em"><path d="M1 11h2V8H1zM5 11h2V6H5zM9 11h2V4H9zM13 11h2V1h-2z" fill="currentColor" /></svg>
+    <svg viewBox="0 0 24 18" width="1.2em"><path d="M12 16.5 15 13a4.5 4.5 0 0 0-6 0zM5 9.4l2 2.1a7 7 0 0 1 10 0l2-2.1a10 10 0 0 0-14 0zM1.5 5.7l2 2.1a12 12 0 0 1 17 0l2-2.1a15 15 0 0 0-21 0z" fill="currentColor" /></svg>
+    <span class="batt"><i></i></span>
+  </span>
+</div>
+
+<style>
+  .status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.05em 1.9em 0.4em 2.2em;
+    font-size: 0.95em;
+  }
+  .icons {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+  .batt {
+    width: 1.7em;
+    height: 0.85em;
+    border: 1.5px solid currentColor;
+    border-radius: 0.25em;
+    padding: 1px;
+    display: flex;
+    opacity: 0.9;
+  }
+  .batt i {
+    flex: 0 0 78%;
+    background: currentColor;
+    border-radius: 0.12em;
+  }
+</style>

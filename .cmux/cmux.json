@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manaflow-ai/cmux/main/web/data/cmux.schema.json",
+  "schemaVersion": 1,
+  "actions": {
+    "mlx-voice": {
+      "type": "workspace",
+      "title": "MLX voice",
+      "subtitle": "Kokoro 82M on 127.0.0.1:8000",
+      "keywords": ["mlx", "kokoro", "tts", "voice"],
+      "restart": "ignore",
+      "newWorkspaceMenu": true,
+      "icon": {
+        "type": "symbol",
+        "name": "waveform"
+      },
+      "workspace": {
+        "name": "MLX voice",
+        "cwd": ".",
+        "layout": {
+          "pane": {
+            "surfaces": [
+              {
+                "type": "terminal",
+                "name": "MLX voice",
+                "command": "uv run --project apps/voice mlx_audio.server --host 127.0.0.1 --port 8000",
+                "focus": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

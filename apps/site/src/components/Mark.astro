@@ -1,0 +1,35 @@
+---
+/** The Echo R: a heavy saffron R with the same R behind it, down and to the right (apps/web/src/ui/mark.tsx). */
+interface Props {
+  size?: string;
+  wordmark?: boolean;
+  breathe?: boolean;
+  class?: string;
+}
+const { size = "28px", wordmark = false, breathe = false, class: className } = Astro.props;
+const R =
+  "M12 8H34C46.5 8 54 14.8 54 24.5C54 31.6 50 36.6 43.5 38.8L56.5 56H42.5L31.5 40.8H25V56H12Z M25 19H33C38 19 41 21.3 41 24.9C41 28.5 38 30.8 33 30.8H25Z";
+---
+
+<span class:list={["mark", className]} role="img" aria-label="Retold">
+  <svg viewBox="-2 0 68 64" width={size} height={size} aria-hidden="true">
+    <path d={R} fill-rule="evenodd" fill="var(--echo)" class:list={[breathe && "mark-breathe"]} transform="translate(5 3)" />
+    <path d={R} fill-rule="evenodd" fill="var(--pen)" />
+  </svg>
+  {wordmark && <span aria-hidden="true">retold</span>}
+</span>
+
+<style>
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    font: 800 1em/1 var(--display);
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+  svg {
+    overflow: visible;
+    flex-shrink: 0;
+  }
+</style>

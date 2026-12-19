@@ -1,0 +1,15 @@
+{
+  "name": "@hello/desktop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-bundle": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs --stub && RETOLD_URL=${RETOLD_URL:-http://127.0.0.1:4173} tauri dev",
+    "build": "node scripts/prepare.mjs && tauri build",
+    "tauri": "tauri",
+    "install-app": "node scripts/install.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

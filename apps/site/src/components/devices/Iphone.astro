@@ -1,0 +1,22 @@
+---
+/** An iPhone, with the island. */
+interface Props {
+  font?: string;
+  class?: string;
+  label?: string;
+}
+const { font = "4.4cqi", class: className, label = "Retold on an iPhone" } = Astro.props;
+---
+
+<figure class:list={["device iphone", className]} aria-label={label}>
+  <div class="screen">
+    <span class="island"></span>
+    <div class="screen-inner" style={`--screen-font:${font}`}><slot /></div>
+  </div>
+</figure>
+
+<style>
+  figure {
+    margin: 0;
+  }
+</style>

@@ -1,0 +1,184 @@
+---
+/**
+ * An issue made for one reader, on a phone, being written: each story joins as it is finished, by section,
+ * told once from every post about it, with its sources' icons. A 12 s loop.
+ */
+import Cover from "../Cover.astro";
+import Icon from "../Icon.astro";
+import PhoneStatus from "./PhoneStatus.astro";
+
+const sections = [
+  {
+    name: "Markets",
+    stories: [
+      { title: "Why rates did not move", sources: "Noahpinion, Stratechery", length: "4 min" },
+      { title: "Phones, priced in tariffs", sources: "The Verge", length: "3 min" },
+    ],
+  },
+  {
+    name: "AI",
+    stories: [
+      { title: "Apple's quiet AI bet", sources: "Stratechery, The Verge", length: "4 min" },
+      { title: "What a token costs now", sources: "Noahpinion", length: "3 min" },
+      { title: "Agents leave the lab", sources: "The Verge, Stratechery", length: "5 min" },
+    ],
+  },
+];
+let n = 0;
+---
+
+<div class="page">
+  <PhoneStatus />
+  <div class="bar-top"><Icon name="chevron-left" size="1.4em" /><Icon name="ellipsis" size="1.3em" /></div>
+  <div class="head">
+    <span class="tile"><b>DEC</b><i>19</i></span>
+    <small class="eyebrow">Made for you · Saturday</small>
+    <b class="t">Today’s issue</b>
+    <span class="state"><span class="dot"></span>Being written · stories join as they’re finished</span>
+    <span class="play" style="--size:3em"><Icon name="play" fill /></span>
+  </div>
+  {
+    sections.map((section) => (
+      <div class="section">
+        <p class="eyebrow">{section.name}</p>
+        {section.stories.map((story) => {
+          const index = n++;
+          return (
+            <div class="ui-row join" style={`--i:${index}`}>
+              <Cover title={story.title} kind="article" size="2.3em" source={story.sources} />
+              <span class="grow">
+                <span class="t">{story.title}</span>
+                <span class="ui-meta">
+                  {story.length} · {story.sources}
+                </span>
+              </span>
+              <span class="play quiet"><Icon name="play" fill /></span>
+            </div>
+          );
+        })}
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .page {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .bar-top {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4em 1.2em;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.3em 1.2em 1em;
+    text-align: center;
+  }
+  .head .t {
+    font: 800 1.75em/1 var(--display);
+    letter-spacing: -0.04em;
+  }
+  .tile {
+    width: 5.4em;
+    height: 5.4em;
+    border-radius: 1.2em;
+    border: 2px solid var(--echo);
+    box-shadow: 0.25em 0.2em 0 var(--echo);
+    background: #fff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.5em;
+  }
+  .tile b {
+    background: var(--pen);
+    color: #1c2a66;
+    font: 800 0.85em/1.7 var(--display);
+    letter-spacing: 0.08em;
+  }
+  .tile i {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    font: 800 2.6em/1 var(--display);
+    font-style: normal;
+    color: #1c2a66;
+  }
+  .eyebrow {
+    font-size: 0.64em;
+  }
+  .state {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    font-size: 0.78em;
+    color: var(--muted);
+    margin-bottom: 0.4em;
+  }
+  .dot {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 99px;
+    background: var(--pen);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  .section {
+    padding: 0.3em 1.2em 0.4em;
+    display: flex;
+    flex-direction: column;
+  }
+  .section .eyebrow {
+    padding: 0.4em 0;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .t {
+    font-weight: 800;
+    font-size: 0.95em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ui-meta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Stories join one after another on the same 12 s clock: each is visible from its moment to 92%. */
+  .join {
+    opacity: 0;
+    animation: join 12s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  .join[style*="--i:0"] { animation-name: join-0; }
+  .join[style*="--i:1"] { animation-name: join-1; }
+  .join[style*="--i:2"] { animation-name: join-2; }
+  .join[style*="--i:3"] { animation-name: join-3; }
+  .join[style*="--i:4"] { animation-name: join-4; }
+  @keyframes join-0 { 0%, 4% { opacity: 0; transform: translateY(0.8em) } 9%, 92% { opacity: 1; transform: none } 98%, 100% { opacity: 0 } }
+  @keyframes join-1 { 0%, 14% { opacity: 0; transform: translateY(0.8em) } 19%, 92% { opacity: 1; transform: none } 98%, 100% { opacity: 0 } }
+  @keyframes join-2 { 0%, 24% { opacity: 0; transform: translateY(0.8em) } 29%, 92% { opacity: 1; transform: none } 98%, 100% { opacity: 0 } }
+  @keyframes join-3 { 0%, 34% { opacity: 0; transform: translateY(0.8em) } 39%, 92% { opacity: 1; transform: none } 98%, 100% { opacity: 0 } }
+  @keyframes join-4 { 0%, 44% { opacity: 0; transform: translateY(0.8em) } 49%, 92% { opacity: 1; transform: none } 98%, 100% { opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) {
+    .join {
+      opacity: 1;
+      animation: none;
+    }
+  }
+</style>

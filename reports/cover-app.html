@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The app as a daily magazine</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout idea: a dark desk with paper screens on it. Three places (Cover, Stand, Editor), then every screen in the order you meet it. */
+:root{color-scheme:dark;--desk:#14110c;--paper:#ece5d3;--ink:#17130d;--soft:#5d5546;--rule:#17130d;--pen:#c2341d;--tint:#ddd4bd;--chalk:#efe9da;--fade:#a89f8c}
+*{box-sizing:border-box;margin:0}
+body{background:var(--desk);color:var(--chalk);font-family:Geist,system-ui,sans-serif;font-size:13px;line-height:1.4}
+.wrap{max-width:1480px;margin:0 auto;padding:52px 20px 96px;display:flex;flex-direction:column;gap:52px}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em}
+h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(44px,7vw,92px);line-height:.92;letter-spacing:-.02em;text-wrap:balance}
+.lede{max-width:66ch;color:var(--fade);font-size:16px;line-height:1.5;margin-top:16px}
+h2{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:36px;line-height:1;letter-spacing:-.01em}
+.sec{display:flex;flex-direction:column;gap:20px}
+.sec>p{max-width:70ch;color:var(--fade);font-size:15px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:26px 20px}
+.fig{display:flex;flex-direction:column;gap:10px;min-width:0}
+.fig figcaption b{display:block;font-size:14px;color:var(--chalk)}
+.fig figcaption{color:var(--fade);font-size:13px;line-height:1.45}
+.ph{height:548px;border-radius:22px;background:var(--paper);color:var(--ink);padding:14px 14px 0;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.ph>.tabs{margin:auto -14px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:11px;font-weight:600;flex:none}
+.tabs span{padding:10px 0;color:var(--soft)}
+.ph>.pl{margin:auto -14px 0;flex:none;border-top:1px solid var(--rule);background:var(--tint);padding:7px 12px 0;display:grid;grid-template-columns:30px minmax(0,1fr) 28px;gap:8px;align-items:center}
+.ph>.pl+.tabs{margin-top:0}
+.pl i{width:30px;height:30px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:400 13px 'Instrument Serif',Georgia,serif;font-style:normal}
+.pl b{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl small{color:var(--soft);font-size:10px}
+.pl u{width:28px;height:28px;border-radius:50%;background:var(--ink);display:grid;place-items:center;text-decoration:none}
+.pl u::after{content:"";width:8px;height:10px;border-left:3px solid var(--paper);border-right:3px solid var(--paper)}
+.pl s{grid-column:1/-1;height:3px;background:#17130d33;text-decoration:none;display:block;margin:0 -12px}
+.pl s::after{content:"";display:block;height:3px;width:38%;background:var(--pen)}
+.add{width:24px;height:24px;border-radius:50%;border:1px solid var(--ink);background:none;color:var(--ink);font:600 14px/1 Geist,system-ui,sans-serif;flex:none}
+.add.in{background:var(--ink);color:var(--paper)}
+.grip{color:var(--soft);letter-spacing:-2px;font-weight:700}
+.tabs .on{color:var(--paper);background:var(--ink)}
+.grow{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px}
+.k{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;font-weight:600}
+.m{color:var(--soft);font-size:11.5px}
+.r{display:flex;align-items:center;gap:8px}
+.sp{justify-content:space-between}
+.rule{border-top:1px solid var(--rule);padding-top:7px}
+.t{font-weight:600;font-size:12.5px;line-height:1.3}
+.btn{border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 11.5px Geist,system-ui,sans-serif;padding:8px 13px}
+.out{border:1px solid var(--ink);border-radius:999px;background:none;color:var(--ink);font:500 11px Geist,system-ui,sans-serif;padding:5px 10px}
+.pen{color:var(--pen)}
+.hand{font-family:'Instrument Serif',Georgia,serif;font-style:italic;color:var(--pen);font-size:16px;line-height:1.2}
+.li{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #17130d33}
+.you{align-self:flex-end;max-width:86%;background:var(--ink);color:var(--paper);border-radius:12px 12px 2px 12px;padding:8px 10px;font-size:12px}
+.ed{align-self:flex-start;max-width:90%;font-size:12.5px;line-height:1.4}
+.slip{border:1px solid var(--ink);padding:9px;display:flex;flex-direction:column;gap:5px;background:var(--tint)}
+.plate{border:1px solid var(--ink);padding:9px;min-height:66px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ask{border:1px solid var(--ink);border-radius:999px;padding:8px 12px;color:var(--soft);font-size:11.5px}
+table{border-collapse:collapse;width:100%;max-width:980px;font-size:14px}
+th{text-align:left;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--fade);font-weight:600;padding:8px 14px 8px 0;border-bottom:1px solid #efe9da55}
+td{padding:10px 14px 10px 0;border-bottom:1px solid #efe9da22;vertical-align:top;line-height:1.4}
+td:first-child{color:var(--fade)}td:nth-child(2){font-weight:600}
+.tw{overflow-x:auto}
+.spread{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);border-radius:14px;overflow:hidden;background:var(--paper);color:var(--ink);min-height:440px}
+.spread>div{padding:26px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.spread>div+div{border-left:1px solid var(--rule)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.three div{border-top:1px solid #efe9da55;padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.three b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px}
+.three span{color:var(--fade);font-size:14.5px;line-height:1.5}
+@media (max-width:720px){.spread{grid-template-columns:1fr}.spread>div+div{border-left:0;border-top:1px solid var(--rule)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>The app as a daily magazine</h1>
+<p class="lede">Design 5, carried through every page. Each day is an issue with a cover. Your feeds are titles on a newsstand. One agent, the Editor, does the admin when you ask, so there are almost no settings screens or buttons to build. Stories and figures are today's real ones.</p>
+</header>
+
+<section class="sec">
+<h2>Three places, and a player that never leaves</h2>
+<div class="three">
+<div><b>Cover</b><span>Today's issue: the cover, the contents, and the story pages you listen to. This is where you spend your time.</span></div>
+<div><b>Stand</b><span>The newsstand: titles you take, titles you might, and back issues. This is browsing and discovery.</span></div>
+<div><b>Editor</b><span>A chat with your agent. Adding and dropping titles, starting sections, changing how it writes, asking why. Everything that used to be a form.</span></div>
+</div>
+</section>
+
+<section class="sec">
+<h2>What happens to each page of today's app</h2>
+<div class="tw"><table>
+<thead><tr><th>Today</th><th>Becomes</th><th>What changes</th></tr></thead>
+<tbody>
+<tr><td>Home, tuner and Today queue</td><td>Cover and Contents</td><td>One cover with the day's biggest figure. Contents lists the stories once, by section.</td></tr>
+<tr><td>Bands</td><td>Sections</td><td>Industry, VC and Competitors are the sections of the issue. Same data, new name.</td></tr>
+<tr><td>Listening screen</td><td>Story page</td><td>Same screen in the magazine's type. Gains a margin note for feedback.</td></tr>
+<tr><td>Sidebar of 28 feeds, feed pages</td><td>Stand, and a title's page</td><td>Feeds leave the sidebar. A title's page still lists its raw posts, each playable.</td></tr>
+<tr><td>Discover</td><td>"On the stand" row</td><td>Suggestions come with a reason from your own listening.</td></tr>
+<tr><td>Add, edit and remove feed forms</td><td>Editor</td><td>You say it. The Editor does it and shows a slip with Undo.</td></tr>
+<tr><td>"Tune this band", edges, Settings for taste</td><td>The Brief</td><td>One readable page of what the Editor believes, with its changes in red.</td></tr>
+<tr><td>Chat, algorithms, playlists</td><td>Editor, and special issues</td><td>One chat. A one-off prompt becomes a special issue on the stand.</td></tr>
+<tr><td>Settings</td><td>Voice and storage only</td><td>Everything else is asked of the Editor.</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="sec">
+<h2>Cover: reading today's issue</h2>
+<div class="grid">
+<figure class="fig"><div class="ph"><div class="r sp k"><span>Sunday 13 Dec</span><span>No. 104</span></div>
+<div class="serif" style="font-size:104px;line-height:.82;margin-top:6px">10x</div>
+<div class="serif" style="font-size:27px;line-height:1.02">What Fable costs per task next to Astra</div>
+<div class="grow" style="justify-content:flex-end"><div class="rule" style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span><b>$78B</b> Cognition, and nobody is loyal</span><span><b>95%</b> of pilots show no P&amp;L, says Workato</span><span><b>3%</b> Adobe's growth guide</span></div>
+</div>
+<div class="pl"><i>10x</i><span><b>Issue 104, ready</b><small>14 stories · 12 min</small></span><u aria-label="Play" style="background:var(--pen)"></u><s style="visibility:hidden"></s></div>
+<div class="tabs"><span class="on">Cover</span><span>Stand</span><span>Editor</span></div></div>
+<figcaption><b>1. The cover</b>What you see on opening. The Editor picks the day's lead figure and three cover lines. The bar at the bottom plays the whole issue.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="r sp k"><span>Contents</span><span>14 stories</span></div>
+<div class="grow" style="overflow:hidden;gap:6px">
+<div class="k pen">Industry · 3 min</div>
+<div class="li"><span class="t">Astra 6.3 cuts cost per task</span><span class="m">0:30</span></div>
+<div class="li"><span class="t">Runlayer raises $90M</span><span class="m">0:30</span></div>
+<div class="li"><span class="t">OpenAI enterprise sales miss</span><span class="m">0:30</span></div>
+<div class="k pen" style="margin-top:4px">VC · 3 min</div>
+<div class="li"><span class="t">Cognition at $78B</span><span class="m">0:25</span></div>
+<div class="li"><span class="t">Record startup acquisitions</span><span class="m">0:30</span></div>
+<div class="k pen" style="margin-top:4px">Competitors · 5 min</div>
+<div class="li"><span class="t">Workato on governance</span><span class="m">2:30</span></div>
+<div class="li"><span class="t">Meta Muse adds HubSpot</span><span class="m">2:30</span></div>
+<span class="m">120 posts read · 106 left out · <u>see them</u></span></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span class="on">Cover</span><span>Stand</span><span>Editor</span></div></div>
+<figcaption><b>2. Contents</b>Swipe up from the cover. Every story once, by section, with its length. "Left out" opens the posts the Editor skipped.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="r sp k"><span class="pen">VC · 7 of 14</span><span>SaaStr</span></div>
+<div class="serif" style="font-size:30px;line-height:1">ARR growth drops sharply</div>
+<div class="r" style="align-items:flex-end;height:130px;gap:6px;margin-top:4px">
+<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:3px"><b style="text-align:center">10.2%</b><div style="background:var(--soft);height:76%"></div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:3px"><b style="text-align:center">9.5%</b><div style="background:var(--soft);height:70%"></div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:3px"><b style="text-align:center">7-8%</b><div style="background:var(--soft);height:56%"></div></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:3px"><b class="pen" style="text-align:center">3%</b><div style="background:var(--pen);height:22%"></div></div></div>
+<div class="r" style="gap:6px;font-size:10px;color:var(--soft);text-align:center"><span style="flex:1">FY26 target</span><span style="flex:1">actual</span><span style="flex:1">organic</span><span style="flex:1">FY27 guide</span></div>
+<div class="r" style="gap:18px"><div><div class="serif" style="font-size:34px;line-height:1">$28.1B</div><div class="m">Ending ARR</div></div><div><div class="serif" style="font-size:34px;line-height:1">$480M</div><div class="m">From Semrush</div></div></div>
+<div class="grow" style="justify-content:flex-end"><p class="rule t" style="color:var(--soft);padding-bottom:8px">Then it guided fiscal 2027 ending ARR growth to about 3 percent…</p></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span class="on">Cover</span><span>Stand</span><span>Editor</span></div></div>
+<figcaption><b>3. A story page</b>The listening screen you have now, set in the magazine's type. Infographic first, the spoken sentence as a caption.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="r sp k"><span class="pen">VC · 7 of 14</span><span>SaaStr</span></div>
+<div class="serif" style="font-size:30px;line-height:1;opacity:.35">ARR growth drops sharply</div>
+<div class="slip" style="border-color:var(--pen);background:var(--paper)"><div class="k pen">Note to the Editor</div>
+<div class="r" style="flex-wrap:wrap;gap:5px"><button class="out">More like this</button><button class="out">Not for me</button><button class="out">Wrong section</button><button class="out">Too long</button><button class="out">I doubt this</button></div>
+<div class="ask">or say it: hold anywhere on the page</div></div>
+<div class="hand">“This is general SaaS commentary, not venture news I can use.”</div>
+<div class="ed"><b>Editor:</b> Understood. Public-company results leave VC unless they show how investors price AI startups. I changed one line of the Brief.</div>
+<div class="r"><button class="btn">Fine</button><button class="out">Undo</button><button class="out">See the line</button></div>
+<div class="grow"></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span class="on">Cover</span><span>Stand</span><span>Editor</span></div></div>
+<figcaption><b>4. Feedback while listening</b>A margin note. Five one-tap marks, or hold and speak. The Editor answers on the page with what it changed. Audio keeps playing.</figcaption></figure>
+</div>
+</section>
+
+<section class="sec">
+<h2>Editor: the agent does the admin</h2>
+<p>One chat replaces the feed forms, the band editor and most of Settings. Each thing it does comes back as a slip with Undo, so you can see it happened and reverse it. You never hunt for a button.</p>
+<div class="grid">
+<figure class="fig"><div class="ph"><div class="k">The Editor</div>
+<div class="grow" style="overflow:hidden">
+<div class="you">Add Glean's blog and drop BBC.</div>
+<div class="ed">Glean has no feed, so I'll check its blog page each morning instead. BBC is gone.</div>
+<div class="slip"><div class="r sp"><span class="t">+ Glean blog → Competitors</span><button class="out">Undo</button></div><div class="r sp"><span class="t">− BBC News</span><button class="out">Undo</button></div></div>
+<div class="you">Why no Anthropic news today?</div>
+<div class="ed">Two posts mentioned it. I folded both into “Easy model switching”. Want it as its own story next time?</div>
+<div class="r"><button class="out">Yes</button><button class="out">No, that's right</button></div></div>
+<div class="ask" style="margin-bottom:10px">Ask, or hold to speak</div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span>Stand</span><span class="on">Editor</span></div></div>
+<figcaption><b>5. Adding and removing titles</b>You say it in a sentence. It handles the awkward cases itself, such as a site with no feed, and explains its choices when asked.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="k">The Editor</div>
+<div class="grow" style="overflow:hidden">
+<div class="you">Start a section on pricing changes at competitors.</div>
+<div class="ed">Here is what I'd run. Say the word.</div>
+<div class="slip"><div class="k pen">New section · Pricing</div>
+<span class="t">Is:</span><span class="m">Plan, price and packaging changes at Glean, Zapier, n8n, Writer, Workato, Microsoft, Salesforce.</span>
+<span class="t">Sources:</span><span class="m">6 titles you take, plus 4 pricing pages I'd watch.</span>
+<span class="t">First cover line:</span><span class="serif" style="font-size:17px;line-height:1.05">$14.99 buys a Meta agent in HubSpot</span></div>
+<div class="r"><button class="btn">Start it</button><button class="out">Just this week</button><button class="out">Change it</button></div></div>
+<div class="ask" style="margin-bottom:10px">Ask, or hold to speak</div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span>Stand</span><span class="on">Editor</span></div></div>
+<figcaption><b>6. Creating a section or a feed</b>No form. You describe it, the Editor drafts the definition, finds sources and shows a sample line. One tap starts it, for good or for a week.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="r sp k"><span>The Brief</span><span>Rev. 14</span></div>
+<div class="grow" style="overflow:hidden;gap:7px;font-size:12px;line-height:1.4">
+<p><b>Reader.</b> Founder of Krucible. Wants what changes product, pitch and fundraising. Peer tone, numbers first.</p>
+<p class="rule"><b>Industry.</b> Enterprise AI and agents. <span style="text-decoration:line-through;color:var(--pen)">Funding rounds.</span></p>
+<p class="rule"><b>VC.</b> Money in AI and B2B software. <span class="pen" style="font-weight:600">Not public-company results unless they reprice AI startups.</span></p>
+<p class="rule"><b>Competitors.</b> What rivals shipped, priced, raised or claimed. Not their how-to posts.</p>
+<p class="rule"><b>Style.</b> Under a minute unless Competitors. <span class="pen" style="font-weight:600">Say the date range of any statistic.</span></p>
+<div class="hand" style="font-size:14px">2 changes this week, from your notes</div>
+<div class="r"><button class="btn">Accept</button><button class="out">Tell the Editor</button></div></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span>Stand</span><span class="on">Editor</span></div></div>
+<figcaption><b>7. What the agent understands</b>The Brief is its whole picture of you on one page, with this week's changes in red. Strike a line by tapping it, or tell the Editor in words.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="k">The Editor</div>
+<div class="grow" style="overflow:hidden">
+<div class="you">That long Workato piece was exactly right.</div>
+<div class="ed">Tuesday, “Workato on governance”? You heard all of it and opened the source. What was right?</div>
+<div class="you">It followed one example the whole way through.</div>
+<div class="ed">Added to Style: build long stories around one concrete case.</div>
+<div class="slip"><div class="r sp"><span class="t">+ Style: one concrete case</span><button class="out">Undo</button></div></div>
+<div class="you">Read me the voice options.</div>
+<div class="ed">Three installed. Playing a sample of each now.</div></div>
+<div class="ask" style="margin-bottom:10px">Ask, or hold to speak</div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span>Stand</span><span class="on">Editor</span></div></div>
+<figcaption><b>8. Talking about the past, and settings</b>It finds the moment you mean, asks what you meant, and writes the rule. The same chat changes the voice or speed.</figcaption></figure>
+</div>
+</section>
+
+<section class="sec">
+<h2>Stand: browsing and discovery</h2>
+<div class="grid">
+<figure class="fig"><div class="ph"><div class="k">Newsstand · 27 titles</div>
+<div class="grow" style="overflow:hidden;gap:7px">
+<div class="two">
+<div class="plate"><span class="serif" style="font-size:22px;line-height:1">SaaStr</span><span class="m">2 new · 11 used this month</span></div>
+<div class="plate"><span style="font-weight:800;font-size:11.5px;line-height:1.05">THE INFORMATION</span><span class="m">3 new · 9 used</span></div>
+<div class="plate"><span class="serif" style="font-size:20px;font-style:italic;line-height:1">Latent Space</span><span class="m">1 new · 6 used</span></div>
+<div class="plate"><span style="font-weight:800;font-size:17px;line-height:1">Workato</span><span class="m">1 new · 3 used</span></div>
+</div>
+<div class="k pen" style="margin-top:2px">On the stand for you</div>
+<div class="slip"><div class="r sp"><span class="t">Sacra</span><button class="out">Take it</button></div><span class="m">Three of your stories cited its revenue figures.</span></div>
+<div class="slip"><div class="r sp"><span class="t">Dust blog</span><button class="out">Take it</button></div><span class="m">A rival you named with no title on your stand.</span></div></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span class="on">Stand</span><span>Editor</span></div></div>
+<figcaption><b>9. The newsstand</b>Your titles, with what each gave you this month. Underneath, suggestions with the reason drawn from your own listening.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="r sp k"><span>Latent Space</span><span>Industry</span></div>
+<div class="serif" style="font-size:34px;font-style:italic;line-height:1">Latent Space</div>
+<div class="m">AI engineering, models and agents. 6 stories from it this month.</div>
+<div class="grow" style="overflow:hidden;gap:0">
+<div class="li"><span><span class="t">Tool-call guards, benchmarked</span><br><span class="m pen">In today's issue</span></span><span class="m">▶ 18 min</span></div>
+<div class="li"><span><span class="t">Astra 6.3 first impressions</span><br><span class="m pen">In today's issue</span></span><span class="m">▶ 9 min</span></div>
+<div class="li"><span><span class="t">The case against agent swarms</span><br><span class="m">Left out: opinion, no news</span></span><span class="m">▶ 22 min</span></div>
+<div class="li"><span><span class="t">Weekend reading list</span><br><span class="m">Left out: a list</span></span><span class="m">▶ 4 min</span></div></div>
+<div class="r" style="margin-bottom:10px"><button class="out">Drop this title</button><button class="out">More from it</button></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span class="on">Stand</span><span>Editor</span></div></div>
+<figcaption><b>10. A title's page</b>The raw feed, for when you want the original. Any post plays in full. Each row says whether the Editor used it, and why not if it didn't.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="k">Back issues</div>
+<div class="grow" style="overflow:hidden">
+<div class="two">
+<div class="plate" style="min-height:120px"><span class="k">Sat 12 Dec</span><span class="serif" style="font-size:40px;line-height:.9">$1.35B</span><span class="m">Conduct's valuation</span></div>
+<div class="plate" style="min-height:120px"><span class="k">Fri 11 Dec</span><span class="serif" style="font-size:40px;line-height:.9">3x</span><span class="m">Astra usage vs 6.2</span></div>
+<div class="plate" style="min-height:120px"><span class="k">Thu 10 Dec</span><span class="serif" style="font-size:40px;line-height:.9">42%</span><span class="m">OpenAI's miss</span></div>
+<div class="plate" style="min-height:120px;border-style:dashed"><span class="k pen">Special issue</span><span class="serif" style="font-size:22px;line-height:1">Voice dataset licensing</span><span class="m">Ends Sunday</span></div>
+</div>
+<div class="ask">Find something you heard: ask the Editor</div></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span class="on">Stand</span><span>Editor</span></div></div>
+<figcaption><b>11. Back issues and specials</b>Past covers, each still playable. A one-off question becomes a special issue with an end date. Search is a question to the Editor.</figcaption></figure>
+</div>
+</section>
+
+<section class="sec">
+<h2>Stand: seeing every title, and browsing one</h2>
+<p>The Stand's first screen is all of your titles, not a sample. Filter by section, sort by what each has given you, or type a name. Tapping a title opens its posts. Suggestions sit below your own titles, never mixed in.</p>
+<div class="grid">
+<figure class="fig"><div class="ph"><div class="r sp k"><span>Your titles · 27</span><span>Most used ▾</span></div>
+<div class="ask">Find a title</div>
+<div class="r" style="gap:4px;white-space:nowrap"><button class="btn" style="padding:5px 8px;font-size:10.5px">All 27</button><button class="out" style="padding:5px 7px;font-size:10.5px">Industry 10</button><button class="out" style="padding:5px 7px;font-size:10.5px">VC 8</button><button class="out" style="padding:5px 7px;font-size:10.5px">Rivals 7</button></div>
+<div class="grow" style="overflow:hidden;gap:7px"><div class="two">
+<div class="plate"><span class="serif" style="font-size:21px;line-height:1">SaaStr</span><span class="m">2 new · 11 used</span></div>
+<div class="plate"><span style="font-weight:800;font-size:11.5px;line-height:1.05">THE INFORMATION</span><span class="m">3 new · 9 used</span></div>
+<div class="plate"><span class="serif" style="font-size:19px;font-style:italic;line-height:1">Latent Space</span><span class="m">1 new · 6 used</span></div>
+<div class="plate"><span style="font-weight:700;font-size:13px;line-height:1.05">TechCrunch AI</span><span class="m">8 new · 5 used</span></div>
+<div class="plate"><span style="font-weight:800;font-size:16px;line-height:1">Workato</span><span class="m">1 new · 3 used</span></div>
+<div class="plate"><span class="serif" style="font-size:19px;line-height:1">Crunchbase News</span><span class="m">4 new · 3 used</span></div>
+</div><span class="m">21 more below, then 2 suggestions</span></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span class="on">Stand</span><span>Editor</span></div></div>
+<figcaption><b>12. All your titles</b>Every feed you have, as nameplates. "New" is unheard posts; "used" is how many stories the Editor made from it this month. Scroll for the rest.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="r sp k"><span>‹ Stand</span><span>Industry</span></div>
+<div class="serif" style="font-size:32px;font-style:italic;line-height:1">Latent Space</div>
+<div class="r" style="gap:5px"><button class="btn" style="padding:5px 10px">Play all new</button><button class="out">Queue all new</button></div>
+<div class="grow" style="overflow:hidden;gap:0">
+<div class="li" style="align-items:center"><span><span class="t">Tool-call guards, benchmarked</span><br><span class="m pen">In today's issue · 18 min</span></span><button class="add in" aria-label="In your queue">✓</button></div>
+<div class="li" style="align-items:center"><span><span class="t">Astra 6.3 first impressions</span><br><span class="m pen">In today's issue · 9 min</span></span><button class="add" aria-label="Add to queue">+</button></div>
+<div class="li" style="align-items:center"><span><span class="t">The case against agent swarms</span><br><span class="m">Left out: opinion · 22 min</span></span><button class="add in" aria-label="In your queue">✓</button></div>
+<div class="li" style="align-items:center"><span><span class="t">Weekend reading list</span><br><span class="m">Left out: a list · 4 min</span></span><button class="add" aria-label="Add to queue">+</button></div></div>
+<div class="slip" style="flex-direction:row;justify-content:space-between;align-items:center;background:var(--ink);color:var(--paper)"><span class="t">Added. 2 in your queue.</span><u>Open</u></div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span class="on">Stand</span><span>Editor</span></div></div>
+<figcaption><b>13. Browsing one title</b>Its raw posts, newest first. Tap a row to play it now in full. Tap + to queue it. Hold + for "play next" or "save for later".</figcaption></figure>
+</div>
+</section>
+
+<section class="sec">
+<h2>Queues</h2>
+<p>There is one queue, called Up next, and it works like Spotify's. Today's issue is always underneath it: whatever you add plays first, then the issue carries on. You build it three ways: tap + on anything, drag in the queue itself, or ask the Editor for one in a sentence. A queue you want to keep is saved as a special issue on the Stand.</p>
+<div class="grid">
+<figure class="fig"><div class="ph"><div class="r sp k"><span>Up next</span><span>⌄ close</span></div>
+<div class="k pen">Now playing</div>
+<div class="t">ARR growth drops sharply <span class="m">· VC</span></div>
+<div class="r sp rule"><span class="k">Your queue · 2 · 40 min</span><u class="m">Clear</u></div>
+<div class="li" style="align-items:center"><span class="grip">⋮⋮</span><span style="flex:1"><span class="t">Tool-call guards, benchmarked</span><br><span class="m">Latent Space · full post · 18 min</span></span><span class="m">✕</span></div>
+<div class="li" style="align-items:center"><span class="grip">⋮⋮</span><span style="flex:1"><span class="t">The case against agent swarms</span><br><span class="m">Latent Space · full post · 22 min</span></span><span class="m">✕</span></div>
+<div class="k rule">Then, the rest of today's issue · 7</div>
+<div class="grow" style="overflow:hidden;gap:0;opacity:.6"><div class="li"><span class="t">Zamp backs its agents</span><span class="m">0:31</span></div><div class="li"><span class="t">Startups borrowing earlier</span><span class="m">0:30</span></div></div>
+<button class="out" style="align-self:flex-start;margin-bottom:8px">Save as a special issue</button>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span class="on">Cover</span><span>Stand</span><span>Editor</span></div></div>
+<figcaption><b>14. Up next</b>Tap the player bar's title to open it. Drag to reorder, ✕ to remove. Your additions sit above the issue, so nothing you chose gets buried.</figcaption></figure>
+
+<figure class="fig"><div class="ph"><div class="k">The Editor</div>
+<div class="grow" style="overflow:hidden">
+<div class="you">Queue the long pieces I skipped this week for my flight.</div>
+<div class="ed">Four full posts you haven't heard, longest first.</div>
+<div class="slip"><div class="k pen">Queue · Flight · 53 min</div>
+<span class="t">The case against agent swarms <span class="m">22 min</span></span>
+<span class="t">Tool-call guards, benchmarked <span class="m">18 min</span></span>
+<span class="t">Astra 6.3 first impressions <span class="m">9 min</span></span>
+<span class="t">Weekend reading list <span class="m">4 min</span></span></div>
+<div class="r" style="flex-wrap:wrap"><button class="btn">Play</button><button class="out">Record now for offline</button><button class="out">Change it</button></div>
+<div class="ed m">It will sit on the Stand as a special issue until you finish it.</div></div>
+<div class="ask" style="margin-bottom:8px">Ask, or hold to speak</div>
+<div class="pl"><i>3%</i><span><b>ARR growth drops sharply</b><small>VC · 7 of 14 · 0:11 of 0:29</small></span><u aria-label="Pause"></u><s></s></div>
+<div class="tabs"><span>Cover</span><span>Stand</span><span class="on">Editor</span></div></div>
+<figcaption><b>15. A queue by asking</b>Describe what you want to hear and for when. The Editor assembles it, shows the list and its length, and can record it ahead so it plays without a wait.</figcaption></figure>
+</div>
+</section>
+
+<section class="sec">
+<h2>On a wide screen: a spread</h2>
+<p>The same three places. The cover takes the left page and the contents the right, the way a magazine opens. A story page puts the infographic on the left and the words on the right. The player runs along the bottom of every screen.</p>
+<div class="spread">
+<div><div class="r sp k"><span>Sunday 13 Dec</span><span>No. 104</span></div>
+<div class="serif" style="font-size:clamp(90px,14vw,190px);line-height:.8">10x</div>
+<div class="serif" style="font-size:clamp(24px,3vw,40px);line-height:1">What Fable costs per task next to Astra</div>
+<button class="btn" style="align-self:flex-start;margin-top:auto;font-size:13px;padding:11px 18px">Play the issue · 12 min</button></div>
+<div style="font-size:14px"><div class="r sp k"><span>Contents</span><span>Cover · Stand · Editor</span></div>
+<div class="k pen">Industry</div>
+<div class="li"><span class="t" style="font-size:14px"><b>1x vs 10x</b> · Astra 6.3 cuts cost per task</span><span class="m">0:30</span></div>
+<div class="li"><span class="t" style="font-size:14px"><b>$90M</b> · Runlayer raises for agent governance</span><span class="m">0:30</span></div>
+<div class="li"><span class="t" style="font-size:14px"><b>42%</b> · OpenAI enterprise sales miss target</span><span class="m">0:30</span></div>
+<div class="k pen" style="margin-top:6px">VC</div>
+<div class="li"><span class="t" style="font-size:14px"><b>$78B</b> · Cognition, loyalty in question</span><span class="m">0:25</span></div>
+<div class="li"><span class="t" style="font-size:14px"><b>$224B</b> · Record startup acquisitions</span><span class="m">0:30</span></div>
+<div class="k pen" style="margin-top:6px">Competitors</div>
+<div class="li"><span class="t" style="font-size:14px"><b>95%</b> · Workato on governance</span><span class="m">2:30</span></div>
+<div class="li"><span class="t" style="font-size:14px"><b>$14.99</b> · Meta Muse adds HubSpot</span><span class="m">2:30</span></div>
+<div class="ask" style="margin-top:auto">Ask the Editor</div></div>
+<div style="grid-column:1/-1;border-left:0;border-top:1px solid var(--rule);background:var(--tint);padding:12px 26px;flex-direction:row;align-items:center;gap:14px"><span style="width:38px;height:38px;background:var(--ink);color:var(--paper);display:grid;place-items:center;flex:none" class="serif">3%</span><span style="flex:1;min-width:0"><b>ARR growth drops sharply</b><br><span class="m">VC · 7 of 14 · Up next: Zamp backs its agents</span></span><span class="m">0:11</span><span style="flex:2;height:3px;background:#17130d33"><span style="display:block;width:38%;height:3px;background:var(--pen)"></span></span><span class="m">0:29</span><button class="btn">Pause</button></div>
+</div>
+</section>
+
+<section class="sec">
+<h2>What this needs built, and what it removes</h2>
+<div class="three">
+<div><b>Already there</b><span>Sections (today's bands), story pages with infographics, the Brief's contents (the band edges and your profile), feedback that rewrites an edge with undo, and a chat agent that can already add, edit and remove feeds.</span></div>
+<div><b>New</b><span>A cover line and lead figure per issue. The margin-note marks. Slips with Undo in chat. Watching a page that has no feed. Stories-used counts per title. Suggestions with reasons. Back issues.</span></div>
+<div><b>Removed</b><span>The sidebar of feeds, the tuner dial, the Today queue, the feed add and edit forms, the "Tune this band" panel, the algorithm and playlist pages, and most of Settings.</span></div>
+</div>
+</section>
+</div>
+</body>
+</html>

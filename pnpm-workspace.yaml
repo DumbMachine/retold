@@ -1,0 +1,27 @@
+packages:
+  - apps/*
+
+# The environment's release-age cutoff hides shadcn 4.23.0 (published later the same day).
+minimumReleaseAge: 0
+
+# One version of each shared dependency, same idea as t3code's catalog.
+catalog:
+  "@tailwindcss/vite": 4.3.3
+  "@types/node": 24.5.0
+  "@types/react": ~19.3.0
+  "@types/react-dom": ~19.3.0
+  "@vitejs/plugin-react": 6.1.2
+  react: 19.3.0
+  react-dom: 19.3.0
+  tailwindcss: 4.3.3
+  typescript: 5.9.3
+  # Vite+ publishes the Vite that `vp` drives under this name.
+  vite: npm:@voidzero-dev/vite-plus-core@1.4.0
+  vite-plus: 1.4.0
+
+allowBuilds:
+  "@google/genai": false
+  esbuild: false
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false

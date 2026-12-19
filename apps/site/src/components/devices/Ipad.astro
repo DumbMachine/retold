@@ -1,0 +1,19 @@
+---
+/** An iPad in landscape. */
+interface Props {
+  font?: string;
+  class?: string;
+  label?: string;
+}
+const { font = "2cqi", class: className, label = "Retold on an iPad" } = Astro.props;
+---
+
+<figure class:list={["device ipad", className]} aria-label={label}>
+  <div class="screen"><div class="screen-inner" style={`--screen-font:${font}`}><slot /></div></div>
+</figure>
+
+<style>
+  figure {
+    margin: 0;
+  }
+</style>

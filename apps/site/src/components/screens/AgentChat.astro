@@ -1,0 +1,272 @@
+---
+/**
+ * The Agent: one chat. A prompt is typed, the agent says what it is doing in plain words, and each change it
+ * made is a slip with Undo. The whole exchange plays on a 14 s loop, in CSS.
+ */
+import Agent from "../Agent.astro";
+import Icon from "../Icon.astro";
+
+const prompt = "Teach me how interest rates work, in five short pieces";
+---
+
+<div class="chat">
+  <div class="top"><Agent who="editor" mood="idle" size="2.3em" /><span class="ui-title">Agent</span></div>
+  <div class="log">
+    <p class="greet">What would you like to listen to?</p>
+    <p class="me chosen">{prompt}</p>
+    <p class="busy"><Agent who="teller" mood="working" size="1.9em" /> Writing the series…</p>
+    <div class="reply">
+      <p>I made a playlist of five pieces, each told for the ear. Press play to start with the first.</p>
+      <div class="slip card-line">
+        <Agent who="teller" mood="happy" size="2em" />
+        <span class="grow"><b>Made a playlist</b><small class="ui-meta">How interest rates work · 5 pieces</small></span>
+        <span class="act"><Icon name="undo-2" size="1em" /> Undo</span>
+        <span class="act pen">Open <Icon name="arrow-up-right" size="1em" /></span>
+      </div>
+      <div class="slip card-line">
+        <Agent who="scout" mood="happy" size="2em" />
+        <span class="grow"><b>Followed 2 sites</b><small class="ui-meta">They join tomorrow’s issue</small></span>
+        <span class="act"><Icon name="undo-2" size="1em" /> Undo</span>
+        <span class="act pen">Open <Icon name="arrow-up-right" size="1em" /></span>
+      </div>
+    </div>
+  </div>
+  <div class="box">
+    <span class="typed"><span class="text">{prompt}</span><span class="placeholder">Ask for anything to hear…</span></span>
+    <span class="send"><Icon name="arrow-up" size="1.2em" stroke={3} /></span>
+  </div>
+</div>
+
+<style>
+  .chat {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 1.4em 2.4em 1.8em;
+    gap: 1em;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .log {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    min-height: 0;
+  }
+  .greet {
+    margin-bottom: auto;
+    font-size: 1.15em;
+  }
+  .me {
+    align-self: flex-end;
+    padding: 0.7em 1em;
+    border-radius: 1em 1em 0.35em 1em;
+    font-weight: 700;
+    font-size: 1.05em;
+    color: var(--ink);
+    max-width: 70%;
+  }
+  .busy {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .reply {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+    max-width: 78%;
+  }
+  .reply p {
+    font-size: 1.05em;
+  }
+  .slip {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.6em 0.9em;
+    border-radius: 1em;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .act {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    font: 800 0.66em/1 var(--body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .act.pen {
+    color: var(--pen-ink);
+  }
+  .box {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.7em 0.7em 0.7em 1.2em;
+    border-radius: 1.1em;
+    background: var(--card);
+    border: 2px solid var(--input);
+    box-shadow: 0.2em 0.15em 0 var(--line);
+    font-size: 1.05em;
+  }
+  .typed {
+    flex: 1;
+    position: relative;
+    height: 1.5em;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .typed > span {
+    position: absolute;
+    inset: 0;
+  }
+  .send {
+    width: 2.3em;
+    height: 2.3em;
+    border-radius: 99px;
+    display: grid;
+    place-items: center;
+    background: var(--muted-bg);
+    color: var(--muted);
+    animation: send 14s infinite;
+  }
+
+  /* The loop, 14 s. 0–5%: empty. 5–30%: typed. 32%: sent. 34–50%: working. 52%: the reply and its slips. */
+  .text {
+    clip-path: inset(0 100% 0 0);
+    animation: type 14s infinite;
+  }
+  .placeholder {
+    color: var(--muted);
+    animation: placeholder 14s infinite;
+  }
+  .me {
+    animation: appear 14s infinite;
+    --at: 32%;
+  }
+  .busy {
+    animation: busy 14s infinite;
+  }
+  .reply {
+    animation: reply 14s infinite;
+  }
+  @keyframes type {
+    0%,
+    5% {
+      clip-path: inset(0 100% 0 0);
+      opacity: 1;
+    }
+    30% {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+    }
+    31.9% {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+    }
+    32%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes placeholder {
+    0%,
+    31.9% {
+      opacity: 0;
+    }
+    32%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes send {
+    0%,
+    6%,
+    32%,
+    100% {
+      background: var(--muted-bg);
+      color: var(--muted);
+      box-shadow: none;
+    }
+    7%,
+    31% {
+      background: var(--pen);
+      color: #1c2a66;
+      box-shadow: 0.15em 0.1em 0 #1c2a66;
+    }
+  }
+  @keyframes appear {
+    0%,
+    31.9% {
+      opacity: 0;
+      transform: translateY(1em);
+    }
+    35%,
+    95% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes busy {
+    0%,
+    34% {
+      opacity: 0;
+      height: 0;
+    }
+    36%,
+    50% {
+      opacity: 1;
+      height: 2em;
+    }
+    52%,
+    100% {
+      opacity: 0;
+      height: 0;
+    }
+  }
+  @keyframes reply {
+    0%,
+    51% {
+      opacity: 0;
+      transform: translateY(1em);
+    }
+    55%,
+    95% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .text,
+    .busy {
+      display: none;
+    }
+    .me,
+    .reply,
+    .placeholder {
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+  }
+</style>

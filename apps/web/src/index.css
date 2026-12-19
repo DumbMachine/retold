@@ -1,0 +1,665 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/dm-sans/wght-italic.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Bricolage for headlines and the wordmark, DM Sans for everything read. Pages that ask for the serif get the headline face. */
+  --font-heading: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-heading);
+  --font-nameplate: var(--font-heading);
+  --color-pen: var(--pen);
+  --color-pen-ink: var(--pen-ink);
+  --color-echo: var(--echo);
+  --color-lavender: #b7a6dc;
+  --color-salmon: #f2a9a0;
+  --color-sage: #8fc4a8;
+  --color-night: #1c2a66;
+  --color-pen-lip: var(--pen-lip);
+  --color-pen-soft: var(--pen-soft);
+  --color-pen-line: var(--pen-line);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-desk: var(--desk);
+  --color-surface-0: var(--surface-0);
+  --color-shell: var(--shell);
+  --color-surface-1: var(--background);
+  --color-surface-2: var(--card);
+  --color-surface-3: var(--popover);
+  --color-hairline: var(--border);
+  --color-on-pen: var(--on-pen);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Day: warm paper and night-blue ink. The brand is Hilma af Klint's Stages: a saffron R with its echo behind it. */
+  /* The mini player (3.75rem) with its margin, and the tabs. A wide screen has a full bar and a side rail instead. */
+  --player-height: 4.25rem;
+  --tabs-height: 3.75rem;
+  --topbar-height: 3.25rem;
+  --rail-width: 16rem;
+  --surface-0: #fbf9f5;
+  --shell: #ece7df;
+  --on-pen: #1c2a66;
+  --desk: #f7f4ef;
+  --shade: 37 35 58;
+  --background: #f7f4ef;
+  --foreground: #25233a;
+  --card: #ffffff;
+  --card-foreground: #25233a;
+  --popover: #ffffff;
+  --popover-foreground: #25233a;
+  --primary: #25233a;
+  --primary-foreground: #f7f4ef;
+  --secondary: #efeae2;
+  --secondary-foreground: #25233a;
+  --muted: #efeae2;
+  --muted-foreground: #6c6878;
+  --accent: #e9e3d9;
+  --accent-foreground: #25233a;
+  /* Trouble is salmon, never red. Deep enough to read as text on paper. */
+  --destructive: #b8473b;
+  /* Saffron: what is playing, progress, and the play control. It is a fill; text in it uses the darker pen-ink. */
+  --pen: #f0a531;
+  --pen-ink: #9a5a00;
+  /* The echo: the offset behind anything that is the brand. Night blue by day, lavender at night. */
+  --echo: #1c2a66;
+  --pen-lip: var(--echo);
+  --pen-soft: #fbf0dc;
+  --pen-line: #f2cf8f;
+  /* The echo under anything that can be pressed, and the line around a card. */
+  --line: #e7e0d5;
+  --lip: #e7e0d5;
+  --ink-lip: #8f8aa0;
+  --rule: #e7e0d5;
+  --border: #e7e0d5;
+  --input: #d9d1c4;
+  --ring: #1c2a66;
+  --chart-1: #f0a531;
+  --chart-2: #1c2a66;
+  --chart-3: #b7a6dc;
+  --chart-4: #f2a9a0;
+  --chart-5: #8fc4a8;
+  --radius: 0.625rem;
+  --sidebar: #fbf9f5;
+  --sidebar-foreground: #25233a;
+  --sidebar-primary: #25233a;
+  --sidebar-primary-foreground: #f7f4ef;
+  --sidebar-accent: #efeae2;
+  --sidebar-accent-foreground: #25233a;
+  --sidebar-border: transparent;
+  --sidebar-ring: #1c2a66;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --tabs-height: 0rem;
+    --player-height: 5rem;
+  }
+}
+
+/* Night: charcoal with a trace of night blue, never pure black. The saffron stays; the echo turns lavender. */
+.dark {
+  --desk: #16171f;
+  --surface-0: #1a1b24;
+  --shell: #0f1016;
+  --on-pen: #1c2a66;
+  --shade: 0 0 0;
+  --background: #16171f;
+  --foreground: #f3efe9;
+  --card: #1e2029;
+  --card-foreground: #f3efe9;
+  --popover: #252836;
+  --popover-foreground: #f3efe9;
+  --primary: #f3efe9;
+  --primary-foreground: #16171f;
+  --secondary: #282a36;
+  --secondary-foreground: #f3efe9;
+  --muted: #282a36;
+  --muted-foreground: #a9a9b8;
+  --accent: #2f3240;
+  --accent-foreground: #f3efe9;
+  --destructive: #f2a9a0;
+  --pen: #f0a531;
+  --pen-ink: #f0a531;
+  --echo: #b7a6dc;
+  --pen-soft: #2e2a22;
+  --pen-line: #6b5426;
+  --line: #2f323f;
+  --lip: #2f323f;
+  --ink-lip: #a9a9b8;
+  --rule: #2f323f;
+  --border: #2f323f;
+  --input: #444859;
+  --ring: #b7a6dc;
+  --chart-1: #f0a531;
+  --chart-2: #b7a6dc;
+  --chart-3: #f2a9a0;
+  --chart-4: #8fc4a8;
+  --chart-5: #2f323f;
+  --sidebar: #1a1b24;
+  --sidebar-foreground: #f3efe9;
+  --sidebar-primary: #f3efe9;
+  --sidebar-primary-foreground: #16171f;
+  --sidebar-accent: #282a36;
+  --sidebar-accent-foreground: #f3efe9;
+  --sidebar-border: transparent;
+  --sidebar-ring: #b7a6dc;
+}
+
+/* The echo: the same shape again, behind, down and to the right, as the R has. A press sinks the shape into it. */
+@utility lip {
+  box-shadow: 4px 3px 0 var(--lip-colour, var(--lip));
+  transition: transform 70ms ease, box-shadow 70ms ease, background-color 120ms ease;
+  &:active:not(:disabled) {
+    transform: translate(4px, 3px);
+    box-shadow: 0 0 0 var(--lip-colour, var(--lip));
+  }
+}
+
+@utility lip-sm {
+  box-shadow: 3px 2px 0 var(--lip-colour, var(--lip));
+  transition: transform 70ms ease, box-shadow 70ms ease, background-color 120ms ease;
+  &:active:not(:disabled) {
+    transform: translate(3px, 2px);
+    box-shadow: 0 0 0 var(--lip-colour, var(--lip));
+  }
+}
+
+/* The mark's own echo, while something plays. */
+@keyframes mark-breathe {
+  0%, 100% { transform: translate(5px, 3px); }
+  50% { transform: translate(7px, 4.5px); }
+}
+
+.mark-breathe {
+  animation: mark-breathe 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark-breathe { animation: none; }
+}
+
+/* The cast: a blink now and then, a look about while working, a z that floats up while the model is away. */
+.cast-idle .cast-eyes { transform-box: fill-box; transform-origin: center; animation: cast-blink 4.6s infinite; }
+.cast-working .cast-pupil { animation: cast-look 2.2s ease-in-out infinite; }
+.cast-asleep .cast-z { animation: cast-z 2.6s ease-in-out infinite; }
+.cast-happy { animation: cast-hop 2.8s ease-out 1; }
+@keyframes cast-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes cast-look { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+@keyframes cast-z { 0% { opacity: 0; transform: translate(0, 6px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+@keyframes cast-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cast-idle .cast-eyes, .cast-working .cast-pupil, .cast-asleep .cast-z, .cast-happy { animation: none; }
+}
+
+/* While something plays, the echo behind its control drifts out and back. */
+@keyframes echo-breathe {
+  0%, 100% { box-shadow: 4px 3px 0 var(--lip-colour, var(--echo)); }
+  50% { box-shadow: 6px 4.5px 0 var(--lip-colour, var(--echo)); }
+}
+
+@utility echo-breathe {
+  animation: echo-breathe 2.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A card: a 2 px line all round and a lip under it. */
+@utility card-line {
+  background-color: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 3px 3px 0 var(--line);
+}
+
+/* The chosen one of a set (a tab, a chip): saffron, quietly. */
+@utility chosen {
+  background-color: var(--pen-soft);
+  border-color: var(--pen-line);
+  color: var(--pen-ink);
+}
+
+/* A button with a label, as every one in the app looks: bold, upper case, on a lip. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@utility btn-ink {
+  background-color: var(--foreground);
+  color: var(--background);
+  --lip-colour: var(--ink-lip);
+}
+
+@utility btn-pen {
+  background-color: var(--pen);
+  color: var(--on-pen);
+  --lip-colour: var(--pen-lip);
+}
+
+@utility btn-line {
+  background-color: var(--card);
+  color: var(--foreground);
+  border: 2px solid var(--line);
+  --lip-colour: var(--line);
+}
+
+/* Older pages still name these. They are flat now: the page is one surface, and a card is a lighter one with a hairline. */
+.console {
+  background-color: var(--card);
+}
+
+.desk,
+.sheet {
+  background-color: var(--background);
+}
+
+.clipping {
+  background-color: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+}
+
+/* A control wanted now and then shows when its row is pointed at or focused. Where nothing can point, it is always shown. */
+@media (hover: hover) {
+  .reveal {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .group:hover .reveal,
+  .group:focus-within .reveal,
+  .reveal:focus-visible {
+    opacity: 1;
+  }
+}
+
+.rule-double {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The small name of the app, on Home on a phone and at the top of the rail. */
+.nameplate {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+/* The type scale. Every page uses these four and the eyebrow, and nothing in between. */
+@utility t-page {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+@utility t-section {
+  font-family: var(--font-heading);
+  font-size: 1.3125rem;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+@utility t-row {
+  font-size: 1rem;
+  line-height: 1.3;
+  font-weight: 750;
+}
+
+@utility t-meta {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+@utility t-eyebrow {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* The three bars that move beside what is playing. */
+.playing-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.875rem;
+}
+
+.playing-bars > i {
+  width: 3.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--pen);
+  transform-origin: bottom;
+  transform: scaleY(0.45);
+}
+
+.playing-bars[data-on="true"] > i {
+  animation: playing-bar 0.9s ease-in-out infinite;
+}
+
+.playing-bars > i:nth-child(2) {
+  animation-delay: -0.3s;
+  transform: scaleY(0.9);
+}
+
+.playing-bars > i:nth-child(3) {
+  animation-delay: -0.6s;
+  transform: scaleY(0.65);
+}
+
+@keyframes playing-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes heart-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing-bars[data-on="true"] > i {
+    animation: none;
+  }
+}
+
+@utility scrollbar-hide {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply bg-background font-sans;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body,
+  #root {
+    @apply min-h-svh bg-background text-foreground;
+  }
+
+  /* What older pages set in the serif is set heavy and tight in the one face. */
+  .font-serif {
+    font-weight: 850;
+    letter-spacing: -0.015em;
+  }
+
+  body {
+    font-weight: 550;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklch, var(--pen) 28%, transparent);
+  }
+}
+@layer base {
+  /* Keyboard focus is always plain to see, on paper and at night. */
+  :focus-visible {
+    outline: 3px solid color-mix(in oklch, var(--pen) 55%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+/* A row of chips that runs off the edge fades there, so it reads as more to scroll and not as a cut. */
+@utility chips-fade {
+  mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
+}
+
+/*
+ * Onboarding scenes (welcome.tsx). Every scene loops on one clock, --wl-loop. Each animated thing rests in its
+ * final state, so with reduced motion the scene is shown finished and still.
+ */
+.wl-scene {
+  --wl-loop: 7s;
+  position: relative;
+  overflow: hidden;
+}
+.wl-scene [data-wl] {
+  animation-duration: var(--wl-loop);
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation-fill-mode: both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-scene [data-wl] {
+    animation: none !important;
+  }
+}
+
+/* Comes in from above and lands: a feed's post dropping into the issue. */
+@keyframes wl-drop {
+  0%, 8% { opacity: 0; transform: translateY(-28px) scale(0.9); }
+  20%, 82% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; transform: translateY(6px); }
+}
+/* Rises into place and stays until the loop ends. */
+@keyframes wl-rise {
+  0%, 10% { opacity: 0; transform: translateY(10px); }
+  22%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+/* A gentle beat, for the thing everything arrives at. */
+@keyframes wl-beat {
+  0%, 30%, 100% { transform: scale(1); }
+  38% { transform: scale(1.08); }
+  46% { transform: scale(1); }
+}
+/* A bar that fills over the first two thirds of the loop. */
+@keyframes wl-fill {
+  0%, 8% { transform: scaleX(0); }
+  70%, 92% { transform: scaleX(1); }
+  100% { transform: scaleX(0); }
+}
+/* Lines of print that fade as they become sound. */
+@keyframes wl-print {
+  0%, 15% { opacity: 1; transform: none; }
+  45%, 85% { opacity: 0.18; transform: translateX(6px); }
+  100% { opacity: 1; }
+}
+@keyframes wl-sound {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+/* A word typed letter by letter: the width of a monospace-free line, revealed. */
+@keyframes wl-type {
+  0%, 8% { clip-path: inset(0 100% 0 0); }
+  30%, 92% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 100% 0 0); }
+}
+/* Shown only in a window of the loop, given by --wl-from and --wl-to through the keyframe set below. */
+@keyframes wl-late {
+  0%, 45% { opacity: 0; transform: translateY(8px) scale(0.96); }
+  55%, 90% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes wl-later {
+  0%, 62% { opacity: 0; transform: translateY(8px) scale(0.96); }
+  70%, 90% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes wl-early-out {
+  0%, 40% { opacity: 1; }
+  48%, 92% { opacity: 0; }
+  100% { opacity: 1; }
+}
+/* A mini player rising from the foot of the scene. */
+@keyframes wl-player {
+  0%, 34% { transform: translateY(120%); }
+  44%, 92% { transform: none; }
+  100% { transform: translateY(120%); }
+}
+/* The heart: empty, then pressed, then full with its pop. */
+@keyframes wl-heart {
+  0%, 60% { transform: scale(1); fill: transparent; color: var(--muted-foreground); }
+  64% { transform: scale(0.7); fill: transparent; }
+  70% { transform: scale(1.3); fill: var(--pen); color: var(--pen-ink); }
+  76%, 92% { transform: scale(1); fill: var(--pen); color: var(--pen-ink); }
+  100% { transform: scale(1); fill: transparent; color: var(--muted-foreground); }
+}
+/* A row that becomes the one playing. */
+@keyframes wl-now {
+  0%, 30% { color: var(--foreground); }
+  36%, 92% { color: var(--pen-ink); }
+  100% { color: var(--foreground); }
+}
+/* A key pressed down and let go. */
+@keyframes wl-key {
+  0%, 30%, 42%, 100% { transform: none; box-shadow: 0 4px 0 var(--line); }
+  34%, 38% { transform: translateY(4px); box-shadow: 0 0 0 var(--line); }
+}
+@keyframes wl-late-out {
+  0%, 45% { opacity: 0; }
+  52%, 62% { opacity: 1; }
+  68%, 100% { opacity: 0; }
+}
+/* The pointer's paths, one per scene. Positions are percentages of the scene. */
+@keyframes wl-pointer-play {
+  0%, 10% { left: 70%; top: 92%; opacity: 0; }
+  14% { opacity: 1; }
+  30% { left: 88%; top: 17%; transform: none; }
+  33% { transform: scale(0.85); }
+  36% { transform: none; }
+  52% { left: 84%; top: 60%; transform: none; }
+  60% { left: 80%; top: 85%; transform: none; }
+  64% { transform: scale(0.85); }
+  67%, 88% { left: 80%; top: 85%; transform: none; opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+@keyframes wl-pointer-store {
+  0%, 8% { left: 50%; top: 95%; opacity: 0; }
+  14% { opacity: 1; }
+  34% { left: 77%; top: 38%; transform: none; }
+  38% { transform: scale(0.85); }
+  42%, 86% { left: 77%; top: 38%; transform: none; opacity: 1; }
+  95%, 100% { opacity: 0; }
+}
+@keyframes wl-pointer-pin {
+  0%, 6% { left: 55%; top: 80%; opacity: 0; }
+  12% { opacity: 1; }
+  26% { left: 87%; top: 15%; transform: none; }
+  29% { transform: scale(0.85); }
+  32% { transform: none; }
+  50% { left: 87%; top: 37%; transform: none; }
+  54% { transform: scale(0.85); }
+  57%, 86% { left: 87%; top: 37%; transform: none; opacity: 1; }
+  95%, 100% { opacity: 0; }
+}
+@keyframes wl-menu {
+  0%, 28% { opacity: 0; transform: translateY(-6px); }
+  33%, 66% { opacity: 1; transform: none; }
+  72%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes wl-pinned {
+  0%, 56% { opacity: 0; transform: scale(0.4); }
+  64%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(0.4); }
+}
+/* A page that shrinks into the Library row it becomes. */
+@keyframes wl-fly {
+  0%, 10% { opacity: 1; transform: none; }
+  40% { opacity: 0; transform: translate(-18%, 60%) scale(0.35); }
+  100% { opacity: 0; transform: translate(-18%, 60%) scale(0.35); }
+}

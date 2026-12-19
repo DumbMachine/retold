@@ -1,0 +1,218 @@
+---
+/**
+ * A book's page on an iPad: its stories grouped into parts, the place reached, Retold or Original, and the
+ * part's questions as a card that turns from question to answer.
+ */
+import Cover from "../Cover.astro";
+import { BOOK_COVER } from "../../sources";
+import Icon from "../Icon.astro";
+
+const stories = [
+  { title: "A shop in Aden", length: "4 min", state: "heard" },
+  { title: "The first mill", length: "5 min", state: "heard" },
+  { title: "Licence Raj", length: "6 min", state: "playing" },
+  { title: "The polyester bet", length: "7 min", state: "" },
+  { title: "Reading the government", length: "5 min", state: "" },
+];
+---
+
+<div class="book">
+  <div class="left">
+    <div class="head">
+      <Cover title="The Polyester Prince" kind="book" size="7em" book={BOOK_COVER} />
+      <small class="eyebrow">Book · PDF · Hamish McDonald</small>
+      <b class="t">The Polyester Prince</b>
+      <span class="ui-meta">142 stories · 3 h 31 min retold</span>
+      <span class="modes"><span class="chip chosen">Retold · 3 h 31 min</span><span class="chip">Original · 11 h</span></span>
+      <span class="listen"><span class="bar" style="--fill-time:30s"><i></i></span><small class="ui-meta">12 heard · 3 h 2 min left</small></span>
+      <span class="play playing" style="--size:3.2em"><Icon name="pause" fill /></span>
+    </div>
+  </div>
+  <div class="right">
+    <p class="part"><b>Part 1 · Aden</b><span class="ui-meta">14 stories · 1 h 2 min · 2 heard</span></p>
+    {
+      stories.map((story, index) => (
+        <div class:list={["ui-row", story.state]}>
+          <span class="n">{index + 1}</span>
+          <span class="grow">
+            <span class="t">{story.title}</span>
+          </span>
+          <span class="ui-meta">{story.length}</span>
+          {story.state === "heard" ? (
+            <span class="tick"><Icon name="check" size="1em" stroke={3} /></span>
+          ) : story.state === "playing" ? (
+            <span class="bars"><i /><i /><i /><i /></span>
+          ) : (
+            <span class="play quiet"><Icon name="play" fill /></span>
+          )}
+        </div>
+      ))
+    }
+    <div class="quiz">
+      <div class="face front card-line">
+        <span class="who"><small class="eyebrow pen">Test yourself · Part 1</small></span>
+        <b>Why did a licence matter more than a loom?</b>
+        <span class="ui-meta">Think, then turn the card.</span>
+      </div>
+      <div class="face back card-line">
+        <span class="who"><small class="eyebrow pen">Answer · from story 3</small></span>
+        <span class="a">Output was capped by permits, so the right to make more was worth more than the means to make it.</span>
+        <span class="btns"><span class="mini-btn">Again</span><span class="mini-btn solid">Got it</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .book {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 1.6em;
+    padding: 1.8em 2em;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45em;
+  }
+  .head .t {
+    font: 800 1.9em/1 var(--display);
+    letter-spacing: -0.04em;
+    margin-top: 0.1em;
+  }
+  .eyebrow {
+    font-size: 0.66em;
+  }
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0.4em 0;
+  }
+  .modes .chip {
+    font-size: 0.72em;
+  }
+  .listen {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+    margin-bottom: 0.6em;
+  }
+  .right {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .part {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0.6em;
+  }
+  .part b {
+    font: 800 1.15em/1.2 var(--display);
+  }
+  .n {
+    width: 1.2em;
+    text-align: right;
+    font: 800 0.9em/1 var(--display);
+    color: var(--muted);
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .heard .t {
+    opacity: 0.45;
+  }
+  .playing .t {
+    color: var(--pen-ink);
+  }
+  .tick {
+    width: 1.9em;
+    height: 1.9em;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+  }
+  .quiz {
+    position: relative;
+    margin-top: auto;
+    height: 8.4em;
+    perspective: 60em;
+  }
+  .face {
+    position: absolute;
+    inset: 0;
+    padding: 0.9em 1em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45em;
+    backface-visibility: hidden;
+    box-shadow: 0.25em 0.2em 0 #1c2a66;
+    animation: turn 10s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+  .back {
+    animation-name: turn-back;
+  }
+  .face b {
+    font: 800 1.1em/1.2 var(--display);
+  }
+  .a {
+    font-size: 0.86em;
+  }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .btns {
+    display: flex;
+    gap: 0.5em;
+    margin-top: auto;
+  }
+  .mini-btn {
+    font: 800 0.66em/1 var(--body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.7em 1em;
+    border-radius: 0.6em;
+    border: 2px solid var(--line);
+    box-shadow: 0.2em 0.15em 0 var(--line);
+  }
+  .mini-btn.solid {
+    background: var(--pen);
+    border-color: var(--pen);
+    color: #1c2a66;
+    box-shadow: 0.2em 0.15em 0 #1c2a66;
+  }
+  @keyframes turn {
+    0%,
+    40% {
+      transform: rotateY(0);
+    }
+    48%,
+    92% {
+      transform: rotateY(180deg);
+    }
+    100% {
+      transform: rotateY(360deg);
+    }
+  }
+  @keyframes turn-back {
+    0%,
+    40% {
+      transform: rotateY(-180deg);
+    }
+    48%,
+    92% {
+      transform: rotateY(0);
+    }
+    100% {
+      transform: rotateY(180deg);
+    }
+  }
+</style>

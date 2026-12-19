@@ -1,0 +1,228 @@
+---
+/** Home on a phone: what to listen to now. Today's issue, Continue, the mini player, and the three tabs. */
+import Agent from "../Agent.astro";
+import Cover from "../Cover.astro";
+import { BOOK_COVER } from "../../sources";
+import Icon from "../Icon.astro";
+import PhoneStatus from "./PhoneStatus.astro";
+
+const stories = [
+  { title: "Why rates did not move", line: "Noahpinion · 4 min" },
+  { title: "Apple's quiet AI bet", line: "Stratechery · 4 min" },
+  { title: "Phones, priced in tariffs", line: "The Verge · 3 min" },
+];
+---
+
+<div class="phone">
+  <PhoneStatus />
+  <div class="top">
+    <span class="ui-title">Home</span>
+    <span class="tools"><Icon name="plus" size="1.3em" /><Icon name="sliders-horizontal" size="1.2em" /></span>
+  </div>
+  <div class="body">
+    <div class="card-line issue">
+      <div class="head">
+        <span class="tile"><b>DEC</b><i>19</i></span>
+        <span class="grow">
+          <small class="eyebrow pen">New this morning</small>
+          <b class="t">Today’s issue</b>
+          <small class="ui-meta">3 stories · 11 min</small>
+        </span>
+        <span class="play" style="--size:2.7em"><Icon name="play" fill /></span>
+      </div>
+      {
+        stories.map((story, index) => (
+          <div class="ui-row" style={`--i:${index}`}>
+            <Cover title={story.title} kind="article" size="2.2em" source={story.line} />
+            <span class="grow">
+              <span class="t">{story.title}</span>
+              <span class="ui-meta">{story.line}</span>
+            </span>
+            {index === 0 ? <span class="bars"><i /><i /><i /><i /></span> : <span class="play quiet"><Icon name="play" fill /></span>}
+          </div>
+        ))
+      }
+    </div>
+    <p class="eyebrow label">Continue</p>
+    <div class="cont">
+      <Cover title="The Polyester Prince" kind="book" size="2.8em" book={BOOK_COVER} />
+      <span class="grow">
+        <span class="t">The Polyester Prince</span>
+        <span class="ui-meta">Story 5 of 142 · 5 h 32 min left</span>
+        <span class="bar" style="--fill-time:40s"><i></i></span>
+      </span>
+    </div>
+    <p class="eyebrow label">New from your feeds</p>
+    <div class="ui-row">
+      <Cover title="Stratechery" kind="feed" size="2.2em" source="Stratechery" />
+      <span class="grow"><span class="t">The quiet economics of chips</span><span class="ui-meta">Stratechery · 2 h ago</span></span>
+      <span class="play quiet"><Icon name="play" fill /></span>
+    </div>
+  </div>
+  <div class="mini">
+    <Cover title="Why rates did not move" kind="article" size="2.3em" source="Noahpinion" />
+    <span class="grow"><span class="t">Why rates did not move</span><span class="ui-meta">Today’s issue</span></span>
+    <span class="heart"><Icon name="heart" size="1.3em" fill /></span>
+    <span class="play playing" style="--size:2.3em"><Icon name="pause" fill /></span>
+    <span class="hair"><i></i></span>
+  </div>
+  <nav class="tabs">
+    <span class="on"><Icon name="house" size="1.35em" />Home</span>
+    <span><Icon name="library" size="1.35em" />Library</span>
+    <span><Agent who="editor" size="1.45em" />Agent</span>
+  </nav>
+</div>
+
+<style>
+  .phone {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6em 1.3em 0.4em;
+  }
+  .tools {
+    display: flex;
+    gap: 0.9em;
+  }
+  .body {
+    flex: 1;
+    padding: 0.4em 1.1em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55em;
+    overflow: hidden;
+  }
+  .issue {
+    padding: 0.9em 0.9em 0.3em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4em;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    padding-bottom: 0.4em;
+  }
+  .head .t {
+    font: 800 1.3em/1.1 var(--display);
+    letter-spacing: -0.03em;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1em;
+  }
+  .t {
+    font-weight: 800;
+    font-size: 0.95em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .eyebrow {
+    font-size: 0.62em;
+  }
+  .label {
+    margin-top: 0.6em;
+  }
+  .tile {
+    width: 3.4em;
+    height: 3.4em;
+    flex-shrink: 0;
+    border-radius: 0.75em;
+    border: 2px solid var(--echo);
+    box-shadow: 0.18em 0.14em 0 var(--echo);
+    background: #fff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .tile b {
+    background: var(--pen);
+    color: #1c2a66;
+    font: 800 0.6em/1.6 var(--display);
+    text-align: center;
+    letter-spacing: 0.08em;
+  }
+  .tile i {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    font: 800 1.55em/1 var(--display);
+    font-style: normal;
+    color: #1c2a66;
+  }
+  .ui-row .t {
+    color: var(--ink);
+  }
+  .issue .ui-row:nth-of-type(2) .t {
+    color: var(--pen-ink);
+  }
+  .cont {
+    display: flex;
+    gap: 0.75em;
+    align-items: center;
+  }
+  .cont .bar {
+    margin-top: 0.35em;
+    height: 0.38em;
+  }
+  .mini {
+    position: relative;
+    margin: 0 0.7em;
+    padding: 0.55em 0.7em;
+    display: flex;
+    gap: 0.65em;
+    align-items: center;
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 1em;
+    box-shadow: 0.2em 0.15em 0 var(--line);
+    overflow: hidden;
+  }
+  .heart {
+    color: var(--pen);
+  }
+  .hair {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0.16em;
+  }
+  .hair i {
+    position: absolute;
+    inset: 0;
+    background: var(--pen);
+    transform-origin: left;
+    animation: fill 14s linear infinite;
+  }
+  .tabs {
+    display: flex;
+    justify-content: space-around;
+    padding: 0.6em 0.5em 1.7em;
+    font: 800 0.66em/1 var(--body);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tabs span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35em;
+    font-size: 1em;
+  }
+  .tabs .on {
+    color: var(--pen-ink);
+  }
+</style>

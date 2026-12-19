@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home page iterations</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout idea: four iterations stacked; each is a note, a desktop frame and a phone frame side by side, drawn in the app's own colours. */
+:root{color-scheme:dark;--page:#060606;--panel:#121212;--card:#1c1c1c;--rise:#262626;--ink:#f3f3f3;--dim:#a3a3a3;--line:#2c2c2c;--go:#1ed760;--on:#04210f;--vc:#f5b84a;--rv:#8fb4ff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font-family:Geist,system-ui,sans-serif;font-size:14px;line-height:1.4}
+.wrap{max-width:1500px;margin:0 auto;padding:48px 20px 96px;display:flex;flex-direction:column;gap:56px}
+h1{font-size:clamp(34px,5vw,60px);font-weight:800;letter-spacing:-.03em;line-height:1;text-wrap:balance}
+.lede{max-width:68ch;color:var(--dim);font-size:16px;line-height:1.5;margin-top:16px}
+.it{display:flex;flex-direction:column;gap:18px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+.head b{font-size:44px;font-weight:800;color:var(--go);letter-spacing:-.03em}
+.head h2{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.head p{flex:1 1 420px;color:var(--dim);font-size:15px;max-width:70ch}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.desk{flex:999 1 640px;min-width:0;display:grid;grid-template-columns:52px minmax(0,1fr);min-height:520px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.rail{background:#0b0b0b;display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0}
+.rail i{width:22px;height:22px;border-radius:6px;background:var(--rise)}
+.rail i:first-child{background:var(--go);border-radius:50%}
+.main{padding:22px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.phone{flex:0 0 280px;min-height:560px;border-radius:26px;border:1px solid var(--line);background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:500}
+.m{color:var(--dim);font-size:12.5px}
+.r{display:flex;align-items:center;gap:10px}
+.sp{justify-content:space-between}
+.btn{border:0;border-radius:999px;background:var(--go);color:var(--on);font:600 13px Geist,system-ui,sans-serif;padding:10px 18px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;background:none;color:var(--ink);font-family:inherit}
+.pill.on{background:var(--ink);color:#000;border-color:var(--ink);font-weight:600}
+.card{background:var(--card);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.fig{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.t{font-weight:600;font-size:13.5px;line-height:1.3}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.g{color:var(--go)}.v{color:var(--vc)}.b{color:var(--rv)}
+.bg{background:var(--go)}.bv{background:var(--vc)}.bb{background:var(--rv)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.play{width:112px;height:112px;border-radius:50%;background:var(--go);display:grid;place-items:center;border:0}
+.play::after{content:"";border-left:34px solid var(--on);border-top:21px solid transparent;border-bottom:21px solid transparent;margin-left:9px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{aspect-ratio:1;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#0a0a0a;min-width:0}
+.tile .fig{font-size:clamp(26px,3.4vw,46px)}
+.tile .t{font-size:12.5px}
+.strip{display:flex;gap:3px;height:34px}
+.strip span{border-radius:5px;min-width:6px}
+.strip .done{opacity:.3}
+.strip .now{outline:2px solid var(--ink);outline-offset:2px}
+.li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bars div{height:8px;border-radius:4px;background:var(--rise)}
+.bars div i{display:block;height:8px;border-radius:4px;background:var(--go)}
+.pick{border:1px solid var(--go);border-radius:14px;padding:18px 20px;max-width:80ch}
+.pick h2{font-size:20px;margin-bottom:8px}
+.pick p{color:var(--dim);font-size:15px;line-height:1.5}
+@media (max-width:700px){.cols{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.desk{grid-template-columns:1fr}.rail{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Home page iterations</h1>
+<p class="lede">Four ways to rebuild Home now that the listening screen is the main event. Each is drawn for desktop and for a phone, using today's real stories and their lead figures. All four make the same cuts: the stories are listed once instead of twice, the 28 feeds move off the page into Sources, and "Not this band" moves onto the listening screen.</p>
+</header>
+
+<section class="it">
+<div class="head"><b>A</b><h2>Front page</h2><p>The three bands side by side like newspaper sections. Every story leads with its headline figure, so the page is already useful before you press play.</p></div>
+<div class="row">
+<div class="desk"><div class="rail"><i></i><i></i><i></i><i></i></div><div class="main">
+<div class="r sp"><div><div class="k">Sunday 13 December</div><div style="font-size:22px;font-weight:700">14 stories · 12 minutes</div></div><button class="btn">Play today</button></div>
+<div class="cols">
+<div class="col"><div class="r sp"><span class="r"><span class="dot bg"></span><b>Industry</b></span><span class="m">6 · 3 min</span></div>
+<div class="card"><span class="fig g">1x vs 10x</span><span class="t">OpenAI Astra 6.3 cuts cost per task</span><span class="m">30 sec · 4 sources</span></div>
+<div class="card"><span class="fig g">$90M</span><span class="t">Runlayer raises for agent governance</span><span class="m">30 sec · The Information</span></div>
+<div class="card"><span class="fig g">42%</span><span class="t">OpenAI enterprise sales miss target</span><span class="m">30 sec · TechCrunch AI</span></div>
+<span class="m">3 more</span></div>
+<div class="col"><div class="r sp"><span class="r"><span class="dot bv"></span><b>VC</b></span><span class="m">6 · 3 min</span></div>
+<div class="card"><span class="fig v">$78B</span><span class="t">Cognition's valuation, loyalty in question</span><span class="m">25 sec · SaaStr</span></div>
+<div class="card"><span class="fig v">$224B</span><span class="t">Public buyers spend a record on startups</span><span class="m">30 sec · Crunchbase News</span></div>
+<div class="card"><span class="fig v">3%</span><span class="t">Adobe guides ARR growth down</span><span class="m">30 sec · SaaStr</span></div>
+<span class="m">3 more</span></div>
+<div class="col"><div class="r sp"><span class="r"><span class="dot bb"></span><b>Competitors</b></span><span class="m">2 · 5 min</span></div>
+<div class="card"><span class="fig b">95%</span><span class="t">Workato says governance alone won't ship outcomes</span><span class="m">2.5 min · Workato</span></div>
+<div class="card"><span class="fig b">$14.99</span><span class="t">Meta Muse adds HubSpot, bundles into a plan</span><span class="m">2.5 min · TechCrunch AI</span></div>
+</div>
+</div>
+</div></div>
+<div class="phone">
+<div class="k">Sunday 13 December</div><div class="r sp"><b style="font-size:18px">14 stories · 12 min</b><button class="btn" style="padding:8px 14px">Play</button></div>
+<div class="r"><button class="pill on">Industry 6</button><button class="pill">VC 6</button><button class="pill">Rivals 2</button></div>
+<div class="card"><span class="fig g">1x vs 10x</span><span class="t">OpenAI Astra 6.3 cuts cost per task</span><span class="m">30 sec</span></div>
+<div class="card"><span class="fig g">$90M</span><span class="t">Runlayer raises for agent governance</span><span class="m">30 sec</span></div>
+<div class="card"><span class="fig g">42%</span><span class="t">OpenAI enterprise sales miss target</span><span class="m">30 sec</span></div>
+</div>
+</div>
+</section>
+
+<section class="it">
+<div class="head"><b>B</b><h2>One button</h2><p>Home is a single sentence and a play button. Bands are switches for what goes into today's run. The run order sits underneath for anyone who wants to look first.</p></div>
+<div class="row">
+<div class="desk"><div class="rail"><i></i><i></i><i></i><i></i></div><div class="main" style="align-items:center;justify-content:center;text-align:center;gap:22px">
+<div style="font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;max-width:18ch">Fourteen stories. Twelve minutes.</div>
+<button class="play" aria-label="Play today"></button>
+<div class="r"><button class="pill on">Industry 6</button><button class="pill on">VC 6</button><button class="pill on">Competitors 2</button></div>
+<div style="width:min(100%,520px);text-align:left">
+<div class="k" style="margin-bottom:4px">Run order</div>
+<div class="li"><span class="dot bg"></span><span class="t">OpenAI Astra 6.3 cuts cost per task</span><span class="m">0:30</span></div>
+<div class="li"><span class="dot bg"></span><span class="t">Runlayer raises $90 million</span><span class="m">0:30</span></div>
+<div class="li"><span class="dot bv"></span><span class="t">Cognition at $78 billion</span><span class="m">0:25</span></div>
+<div class="li"><span class="dot bb"></span><span class="t">Workato on governance</span><span class="m">2:30</span></div>
+<div class="m" style="padding-top:8px">10 more · 120 posts read, 106 left out</div>
+</div>
+</div></div>
+<div class="phone" style="align-items:center;text-align:center;justify-content:center;gap:18px">
+<div style="font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1">Fourteen stories. Twelve minutes.</div>
+<button class="play" aria-label="Play today"></button>
+<div class="r" style="flex-wrap:wrap;justify-content:center"><button class="pill on">Industry 6</button><button class="pill on">VC 6</button><button class="pill on">Rivals 2</button></div>
+<div class="m">First up: OpenAI Astra 6.3 cuts cost per task</div>
+</div>
+</div>
+</section>
+
+<section class="it">
+<div class="head"><b>C</b><h2>Cover wall</h2><p>Each story is a square tile whose cover is its own lead infographic, the way an album has cover art. Colour says which band. Tap a tile and it plays on the full screen.</p></div>
+<div class="row">
+<div class="desk"><div class="rail"><i></i><i></i><i></i><i></i></div><div class="main">
+<div class="r sp"><div class="r"><button class="pill on">All 14</button><button class="pill">Industry</button><button class="pill">VC</button><button class="pill">Competitors</button></div><button class="btn">Play all · 12 min</button></div>
+<div class="tiles">
+<div class="tile bg"><span class="fig">1x vs 10x</span><span class="t">Astra 6.3 cuts cost per task</span></div>
+<div class="tile bv"><span class="fig">$78B</span><span class="t">Cognition's valuation, loyalty in question</span></div>
+<div class="tile bb"><span class="fig">95%</span><span class="t">Workato: governance alone won't ship outcomes</span></div>
+<div class="tile bg"><span class="fig">$90M</span><span class="t">Runlayer raises for agent governance</span></div>
+<div class="tile bv"><span class="fig">$224B</span><span class="t">Record startup acquisitions</span></div>
+<div class="tile bg"><span class="fig">42%</span><span class="t">OpenAI enterprise sales miss</span></div>
+<div class="tile bb"><span class="fig">$14.99</span><span class="t">Meta Muse adds HubSpot</span></div>
+<div class="tile bv"><span class="fig">3%</span><span class="t">Adobe guides ARR growth down</span></div>
+</div>
+</div></div>
+<div class="phone">
+<div class="r"><button class="pill on">All 14</button><button class="pill">Industry</button><button class="pill">VC</button></div>
+<div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div class="tile bg"><span class="fig" style="font-size:26px">1x vs 10x</span><span class="t">Astra 6.3 cuts cost per task</span></div>
+<div class="tile bv"><span class="fig" style="font-size:30px">$78B</span><span class="t">Cognition's valuation</span></div>
+<div class="tile bb"><span class="fig" style="font-size:30px">95%</span><span class="t">Workato on governance</span></div>
+<div class="tile bg"><span class="fig" style="font-size:30px">$90M</span><span class="t">Runlayer raises</span></div>
+<div class="tile bv"><span class="fig" style="font-size:30px">$224B</span><span class="t">Record acquisitions</span></div>
+<div class="tile bg"><span class="fig" style="font-size:30px">42%</span><span class="t">OpenAI sales miss</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="it">
+<div class="head"><b>D</b><h2>The day strip</h2><p>Today is one bar, cut into stories sized by length and coloured by band. You see how far through the day you are, jump anywhere, and the story on air shows its infographic right on Home.</p></div>
+<div class="row">
+<div class="desk"><div class="rail"><i></i><i></i><i></i><i></i></div><div class="main">
+<div class="r sp"><div><div class="k">Today · 4 of 14 heard · 9 min left</div></div><div class="r m"><span class="r"><span class="dot bg"></span>Industry</span><span class="r"><span class="dot bv"></span>VC</span><span class="r"><span class="dot bb"></span>Competitors</span></div></div>
+<div class="strip">
+<span class="bg done" style="flex:30"></span><span class="bg done" style="flex:30"></span><span class="bg done" style="flex:30"></span><span class="bg done" style="flex:35"></span><span class="bg now" style="flex:30"></span><span class="bg" style="flex:30"></span>
+<span class="bv" style="flex:25"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span>
+<span class="bb" style="flex:150"></span><span class="bb" style="flex:150"></span>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;flex:1">
+<div class="card" style="padding:20px;gap:12px"><div class="k g">On air · Industry</div><div style="font-size:22px;font-weight:700;line-height:1.15">OpenAI enterprise sales reportedly miss target by 42%</div>
+<div class="k">Month-over-month sales growth</div>
+<div class="bars"><div class="r sp" style="background:none;height:auto"><span>Corporate</span><b>1%</b></div><div><i style="width:17%;background:#8a8a8a"></i></div><div class="r sp" style="background:none;height:auto"><span>Consumer</span><b>6%</b></div><div><i style="width:100%"></i></div></div>
+<div class="r" style="margin-top:auto"><button class="btn">Open the screen</button><span class="m">0:14 of 0:28</span></div></div>
+<div class="col"><div class="k">Next</div>
+<div class="li"><span class="dot bg"></span><span class="t">Tool-call guards compared</span><span class="m">0:30</span></div>
+<div class="li"><span class="dot bv"></span><span class="t">Cognition at $78 billion</span><span class="m">0:25</span></div>
+<div class="li"><span class="dot bv"></span><span class="t">Conduct raises $100 million</span><span class="m">0:30</span></div>
+<div class="li"><span class="dot bv"></span><span class="t">Record startup acquisitions</span><span class="m">0:30</span></div>
+<div class="m" style="margin-top:auto">120 posts read today · 106 left out</div></div>
+</div>
+</div></div>
+<div class="phone">
+<div class="k">4 of 14 heard · 9 min left</div>
+<div class="strip" style="height:22px;gap:2px">
+<span class="bg done" style="flex:30"></span><span class="bg done" style="flex:30"></span><span class="bg done" style="flex:30"></span><span class="bg done" style="flex:35"></span><span class="bg now" style="flex:30"></span><span class="bg" style="flex:30"></span>
+<span class="bv" style="flex:25"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span><span class="bv" style="flex:30"></span>
+<span class="bb" style="flex:150"></span><span class="bb" style="flex:150"></span>
+</div>
+<div class="card" style="gap:10px"><div class="k g">On air · Industry</div><div class="t" style="font-size:16px">OpenAI enterprise sales miss target by 42%</div>
+<div class="bars"><div class="r sp" style="background:none;height:auto"><span class="m">Corporate</span><b>1%</b></div><div><i style="width:17%;background:#8a8a8a"></i></div><div class="r sp" style="background:none;height:auto"><span class="m">Consumer</span><b>6%</b></div><div><i style="width:100%"></i></div></div>
+<button class="btn" style="align-self:flex-start">Open the screen</button></div>
+<div class="k">Next</div>
+<div class="li"><span class="dot bg"></span><span class="t">Tool-call guards compared</span><span class="m">0:30</span></div>
+<div class="li"><span class="dot bv"></span><span class="t">Cognition at $78 billion</span><span class="m">0:25</span></div>
+<div class="li"><span class="dot bv"></span><span class="t">Conduct raises $100 million</span><span class="m">0:30</span></div>
+</div>
+</div>
+</section>
+
+<section class="pick">
+<h2>What I would build: B, with A's figures in the run order</h2>
+<p>You asked for Home to be as simple as the listening screen, and B is the one that matches it: one sentence, one play button, three band switches, and a short run order. I would add each story's lead figure to its run-order row, so the list is worth a glance, and nothing else. A and D show more at once and C is the most striking, but all three ask you to read a page before you listen.</p>
+</section>
+</div>
+</body>
+</html>

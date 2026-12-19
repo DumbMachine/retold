@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Retold</title>
+    <style>
+      /* Shown for the second or two before the program answers. The room: warm paper by day, charcoal at night. */
+      :root { color-scheme: light dark; --room: #f6f2eb; --ink: #25233a; --soft: #6c6878; --echo: #1c2a66; }
+      @media (prefers-color-scheme: dark) { :root { --room: #1b1c22; --ink: #f3efe8; --soft: #a19dae; --echo: #b7a6dc; } }
+      html, body { height: 100%; margin: 0; }
+      body { display: grid; place-items: center; background: var(--room); color: var(--ink); font: 600 15px/1.4 -apple-system, system-ui, sans-serif; -webkit-user-select: none; cursor: default; }
+      main { display: grid; justify-items: center; gap: 18px; text-align: center; max-width: 360px; padding: 24px; }
+      svg { width: 88px; height: 88px; }
+      .e { fill: var(--echo); }
+      #say { color: var(--soft); }
+      #say.trouble { color: #b8473b; }
+      @media (prefers-reduced-motion: no-preference) { svg { animation: breathe 2.4s ease-in-out infinite; } }
+      @keyframes breathe { 50% { transform: scale(0.96); } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="-2 0 68 64" aria-hidden="true"><path class="e" fill-rule="evenodd" transform="translate(3 2)" d="M12 8H34C46.5 8 54 14.8 54 24.5C54 31.6 50 36.6 43.5 38.8L56.5 56H42.5L31.5 40.8H25V56H12Z M25 19H33C38 19 41 21.3 41 24.9C41 28.5 38 30.8 33 30.8H25Z"/><path fill="#f0a531" fill-rule="evenodd" d="M12 8H34C46.5 8 54 14.8 54 24.5C54 31.6 50 36.6 43.5 38.8L56.5 56H42.5L31.5 40.8H25V56H12Z M25 19H33C38 19 41 21.3 41 24.9C41 28.5 38 30.8 33 30.8H25Z"/></svg>
+      <p id="say" role="status">Starting Retold…</p>
+    </main>
+    <script>
+      // The app calls this when the program could not be started.
+      window.retoldTrouble = (text) => { const say = document.getElementById("say"); say.textContent = text; say.className = "trouble"; };
+    </script>
+  </body>
+</html>

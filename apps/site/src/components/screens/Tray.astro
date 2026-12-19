@@ -1,0 +1,64 @@
+---
+/** The Mac's menu-bar panel (/tray): the cover, the title, a scrubber, previous, play and next, Open Retold. */
+import Cover from "../Cover.astro";
+import Icon from "../Icon.astro";
+---
+
+<div class="tray card-line">
+  <div class="row">
+    <Cover title="Why rates did not move" kind="article" size="3.2em" source="Noahpinion" />
+    <span class="grow"><b>Why rates did not move</b><small class="ui-meta">Today’s issue · Story 1 of 3</small></span>
+  </div>
+  <div class="scrub" style="--fill-time:16s">
+    <div class="line"><span style="flex:30"></span><span style="flex:32"></span><span style="flex:38"></span></div>
+    <div class="line done"><span style="flex:30"></span><span style="flex:32"></span><span style="flex:38"></span></div>
+  </div>
+  <div class="controls">
+    <Icon name="skip-back" size="1.3em" />
+    <span class="play playing" style="--size:2.6em"><Icon name="pause" fill /></span>
+    <Icon name="skip-forward" size="1.3em" />
+  </div>
+  <span class="open">Open Retold</span>
+</div>
+
+<style>
+  .tray {
+    font-size: inherit;
+    width: 19em;
+    padding: 1em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8em;
+    border-radius: 1.1em;
+    backdrop-filter: blur(16px);
+    background: color-mix(in oklab, var(--card) 88%, transparent);
+    box-shadow: 0 24px 50px -20px rgba(37, 35, 58, 0.4);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+  }
+  .grow {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .grow b {
+    font-size: 0.95em;
+  }
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.8em;
+  }
+  .open {
+    text-align: center;
+    font: 800 0.72em/1 var(--body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pen-ink);
+    padding-top: 0.2em;
+  }
+</style>
