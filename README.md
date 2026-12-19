@@ -7,10 +7,10 @@
 
 # Retold
 
-### The read-it-later app for listeners.
+### The modern way to read, learn and keep up.
 
-Your saves pile up, your feeds go stale, and long reads are hard on a screen.<br>
-**Retold lets you hear them instead**, or has an agent build an issue made just for you, so you finally get to inbox zero.
+Retold is the read-it-later app for listeners. Your saves pile up, your feeds go stale, and long reads are hard on a screen:<br>
+**hear them instead**, rewritten for the ear, or have an agent build an issue made just for you, and finally get to inbox zero.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-1c2a66?style=flat-square)](LICENSE)
 [![macOS · Apple silicon](https://img.shields.io/badge/macOS-Apple%20silicon-25233a?style=flat-square&logo=apple&logoColor=white)](#quick-start)
@@ -18,7 +18,7 @@ Your saves pile up, your feeds go stale, and long reads are hard on a screen.<br
 [![MCP](https://img.shields.io/badge/MCP-every%20action%20is%20a%20tool-b7a6dc?style=flat-square)](#bring-your-own-agent-over-mcp)
 [![GitHub stars](https://img.shields.io/github/stars/DumbMachine/retold?style=flat-square&color=f0a531)](https://github.com/DumbMachine/retold/stargazers)
 
-[**Quick start**](#quick-start) · [**Features**](#features) · [**MCP**](#bring-your-own-agent-over-mcp) · [**How it works**](#how-it-works) · [**Contributing**](#contributing)
+[**Quick start**](#quick-start) · [**Read**](#read-from-backlog-to-all-caught-up) · [**Learn**](#learn-quench-your-curiosity) · [**Keep up**](#keep-up-an-issue-made-just-for-you) · [**MCP**](#bring-your-own-agent-over-mcp) · [**How it works**](#how-it-works) · [**Contributing**](#contributing)
 
 <br>
 
@@ -32,7 +32,7 @@ Your saves pile up, your feeds go stale, and long reads are hard on a screen.<br
 
 A reading list is a promise to your future self that rarely gets kept. Screens are tiring, there's never a quiet hour, and by the time you get to it, half of it is old news.
 
-Retold starts from a different place: **your ears are free.** On the walk, the commute, the washing up. So everything you save or follow becomes something to listen to, and not as a robot reading a web page aloud: each piece is **rewritten for the ear** by an agent, with pictures for each idea as you listen.
+Retold starts from a different place: **your ears are free.** On the walk, the commute, the washing up. So reading, learning and keeping up all become listening: everything you save or follow becomes something to hear, and not as a robot reading a web page aloud: each piece is **rewritten for the ear** by an agent, with pictures for each idea as you listen.
 
 - 🎧 **Save anything, hear it in about a second.** Articles, newsletters, feeds, YouTube videos, podcasts, PDFs, EPUBs, whole books.
 - 📰 **One issue a day, made for you.** Your feeds arrive as a short daily issue: every story told once, merged from every post about it.
@@ -47,13 +47,13 @@ Retold starts from a different place: **your ears are free.** On the walk, the c
 
 ## Features
 
-### From backlog to all caught up
+### Read: from backlog to all caught up
 
 Save a page with **⌥R** from the browser clipper, paste a link, drop in a file, or follow a site by its address alone: blogs, newsletters, YouTube channels, Apple Podcasts and subreddits. Press play and the first words arrive in about a second. Each piece is marked heard when you get to the end, wherever it's listed, on every device.
 
 <img src=".github/assets/inbox-zero.jpg" alt="A reading list being heard, one item at a time, down to zero unread" width="100%">
 
-### Made to be heard
+### Listen: made to be heard
 
 Most writing is made for the eye. Retold's agents rewrite every article for the ear: the thread first, in order, with the details that carry it, so it lands the first time you hear it. The original is one switch away.
 
@@ -64,13 +64,13 @@ Most writing is made for the eye. Retold's agents rewrite every article for the 
 
 <img src=".github/assets/made-to-be-heard.jpg" alt="Now Playing: a drawn scene for the idea being spoken" width="100%">
 
-### An issue made just for you
+### Keep up: an issue made just for you
 
 Tell your agent what you care about. It finds the best sources, follows them, and writes them into one issue each morning: every story told once, merged from every post about it, a few minutes each, with its sources. You decide how stories are told, in plain sentences you can edit line by line, and every change the agent makes can be undone.
 
 <img src=".github/assets/your-issue.jpg" alt="The agent chat, and today's issue being written on the phone" width="100%">
 
-### Quench your curiosity
+### Learn: quench your curiosity
 
 Have a book or a paper you've been meaning to get to? Drop it in. Retold cuts it **by idea, not by chapter**, groups the episodes into parts, and you can start listening in a minute or two while the rest is written. Each episode keeps one line to remember, and every part ends with a few questions, which come back until you know them.
 
