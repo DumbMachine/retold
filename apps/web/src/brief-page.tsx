@@ -135,7 +135,7 @@ export function BriefPage() {
         </div>
 
         <section className="flex flex-col gap-4">
-          {row("Style", { kind: "style" }, brief.style, before?.style, "Nothing set, so stories are told plainly. For example: numbers first, no hype, under a minute.")}
+          {row("Style", { kind: "style" }, brief.style, before?.style, "Nothing set, so each story runs as long as there is something to tell. For example: numbers first, a dry sense of humour, under a minute.")}
         </section>
 
         <section className="flex flex-col gap-3 border-t border-hairline pt-5">

@@ -12,7 +12,10 @@ const WINDOW_MS = 4 * 24 * 60 * 60 * 1000;
 const CANDIDATE_LIMIT = 120;
 const UNDATED_PER_FEED = 3;
 const SEEN_DAYS = 10;
-const TEXT_LIMIT = { brief: 2_500, deep: 9_000 } as const;
+/** How much of one post the teller reads. It was 2,500 for a brief section, which left out most of an article and with it the story. */
+const POST_LIMIT = 9_000;
+/** A post with less text than this is a blurb: there is a fact in it, and no story. */
+const BLURB = 600;
 /** Something of the library is told from the whole of it, up to about an hour of speech, and not from how it begins. */
 const WHOLE_LIMIT = 60_000;
 const STORY_LIMIT = { brief: 6, deep: 3 } as const;
@@ -253,11 +256,12 @@ export function triagePrompt(book: BandBook, band: Section, candidates: readonly
     "",
     `Pick at most ${storyLimit(band)} stories for this section from the posts below. Posts about the same event are one story.`,
     "Choose by what the section says it is, and then by what is new, consequential or surprising in itself. You know nothing about who is listening, so do not guess at what would be useful to them.",
+    "Each story will be told aloud, so between two that are equally notable take the one with more to tell. A post marked (blurb) gives only a line or two: pick it when the news itself is worth having, or beside a fuller post on the same event.",
     "Leave out anything outside the section. An empty list is a good answer on a quiet day.",
     'Answer with JSON only: {"stories":[{"title":"…","items":[3,17],"why":"one plain sentence on what makes this story notable, as a fact about the story, never addressed to anyone"}]}',
     "",
     "Posts:",
-    ...candidates.map((item, index) => `${index}. [${item.feed}] ${item.title}${item.text ? ` — ${item.text.slice(0, 220)}` : ""}`),
+    ...candidates.map((item, index) => `${index}. [${item.feed}]${item.text.length < BLURB ? " (blurb)" : ""} ${item.title}${item.text ? ` — ${item.text.slice(0, 220)}` : ""}`),
   ];
   return lines.join("\n");
 }
@@ -293,24 +297,46 @@ export function plainPicks(band: Section, candidates: readonly Candidate[]): Pic
   return picks;
 }
 
+/** Who tells the stories of an issue. */
+const STORYTELLER =
+  "You are a storyteller for the ear, like the narrator of a good podcast. You make people want to hear what happens next, and everything you tell is in the posts you are given: you never invent a fact, a scene, a motive or a quote, and you never tell the listener what it means for them.";
+
+/**
+ * How many words a story may run to. It follows what its posts hold, so a full article is told as a story and a
+ * two-line blurb is not padded into one. A deep section has more room for the same material.
+ */
+export function storyRoom(chars: number, depth: Depth): { readonly least: number; readonly most: number } {
+  const most = chars < BLURB ? 70 : chars < 2_500 ? (depth === "deep" ? 180 : 150) : chars < 6_000 ? (depth === "deep" ? 380 : 260) : depth === "deep" ? 550 : 360;
+  return { least: Math.round(most * 0.6), most };
+}
+
 export function storyPrompt(book: BandBook, band: Section, pick: Pick, candidates: readonly Candidate[]): string {
+  let chars = 0;
   const posts = pick.items.flatMap((index) => {
     const item = candidates[index];
     if (!item) return [];
-    return [`From ${item.feedName}${item.publishedAt ? `, ${item.publishedAt.slice(0, 10)}` : ""}: ${item.title}\n${item.text.slice(0, item.whole ? WHOLE_LIMIT : TEXT_LIMIT[band.depth]) || "(headline only)"}`];
+    const text = item.text.slice(0, item.whole ? WHOLE_LIMIT : POST_LIMIT);
+    chars += text.length;
+    return [`From ${item.feedName}${item.publishedAt ? `, ${item.publishedAt.slice(0, 10)}` : ""}: ${item.title}\n${text || "(headline only)"}`];
   });
-  const whole = pick.items.some((index) => candidates[index]?.whole);
-  const length = whole
-    ? "Write 120 to 200 words. Say what the piece is about and what it argues or shows, with the two or three details that make it concrete, and how it comes out. Stop there."
-    : band.depth === "deep"
-      ? "Write 250 to 450 words. Open with what changed, then how it works or why it happened, then what the posts themselves say follows from it."
-      : "Write 50 to 100 words. Say what happened, with the figure or the name that makes it concrete, and who said it. Stop there.";
+  const { least, most } = storyRoom(chars, band.depth);
+  const telling =
+    chars < BLURB
+      ? ["The posts below give only a line or two. Tell that well and stop: say what happened and the one detail that makes it stick. Do not stretch it, and do not guess at what is not there."]
+      : [
+          "Tell the story in the posts below, as one continuous piece, to someone who has not read them. This is not a summary and not a news brief: do not walk through the facts in the order the posts give them, shortening each one.",
+          "Find the thread first: who wants what, what stands in the way, what turned, and how it stands now. For a piece that explains or argues, the thread is the question it answers and how it gets to the answer. Tell that thread in order, each sentence growing out of the one before, with words like because, so, but, until and by then.",
+          "Open on the moment, the person or the question that makes someone want the rest, and never on the name of a publication. Give what came before when the posts give it, so the news makes sense to someone hearing of it for the first time, and explain a term or a name the first time it comes up.",
+          "Keep the three or four details that carry the story (a person, a number, something someone said) and let the rest go. Never pack several facts into one sentence to save them. Close on where it stands, or on what is still not known, as the posts have it.",
+        ];
   return [
-    ...(book.style ? [`How stories are told here: ${book.style}`] : []),
-    length,
-    "Tell what the posts say, faithfully: what happened, the numbers, who said it. You know nothing about who is listening. Never address the listener, never say what this means for them, their company or their work, and never draw a lesson or give advice. If the post itself draws a conclusion, say that the post draws it.",
-    "This is read aloud. Plain sentences, no markdown, no lists, no links, no headings.",
-    "Say which publication a fact comes from. Use only the posts below. If they only give a headline, say only what the headline says.",
+    ...telling,
+    `Write ${least} to ${most} words. Shorter is right when the posts run out of story.`,
+    "Tell it warmly and plainly, in sentences of varied length that are easy to say aloud. Let what happened carry the feeling: no hype, no teasing, and where people were hurt, tell it soberly.",
+    "Stay true to the posts. Use only what is in them. What someone claims or alleges is told as their claim. You know nothing about who is listening. Never address the listener, never say what this means for them, their company or their work, and never draw a lesson or give advice. If the post itself draws a conclusion, say that the post draws it.",
+    "Name the publication once, inside a sentence, where a narrator would. Name another only when a fact is its alone. A site that only links to other people's pages, such as Hacker News, is where the story was found and not who reported it.",
+    "This is read aloud. No markdown, no lists, no links, no headings. Write numbers and years as they are said.",
+    ...(book.style ? [`How stories are told here: ${book.style}\nWhere that differs from the length or the manner asked for above, follow it.`] : []),
     "The first line is a title of at most nine words. Then a blank line. Then the story.",
     "",
     ...posts,
@@ -784,7 +810,7 @@ async function runBand(id: string): Promise<void> {
     for (const pick of picks) {
       const first = candidates[pick.items[0] ?? -1];
       const answer = await askAgain({
-        instructions: "You write for the ear. You tell what the posts say and nothing else: you never invent a fact that is not in them, and you never tell the listener what it means for them.",
+        instructions: STORYTELLER,
         prompt: storyPrompt(book, band, pick, candidates),
         faux: () => `${pick.title}\n\n${first?.text.slice(0, 600) || pick.title}`,
       });
@@ -835,7 +861,7 @@ export async function addPicked(post: PickedPost, root = agentDirectory()): Prom
     }
     const wanted = await readWanted(root);
     if (wanted.some((item) => (item.url ?? item.title) === key)) return true;
-    await writeJson(wantedPath(root), [...wanted, { ...post, text: post.text.slice(0, post.whole ? WHOLE_LIMIT : TEXT_LIMIT.deep) }]);
+    await writeJson(wantedPath(root), [...wanted, { ...post, text: post.text.slice(0, post.whole ? WHOLE_LIMIT : POST_LIMIT) }]);
     const made = await readDay(PICKED, day, root);
     await writeJson(dayPath(root, PICKED, day), { day, status: "running", read: 0, stories: made?.stories ?? [] } satisfies BandDay);
     return false;
@@ -866,7 +892,7 @@ async function writePicked(root: string): Promise<void> {
     let story: Story | undefined;
     try {
       const answer = await askAgain({
-        instructions: "You write for the ear. You tell what the posts say and nothing else: you never invent a fact that is not in them, and you never tell the listener what it means for them.",
+        instructions: STORYTELLER,
         prompt: storyPrompt(await readBook(root), pickedSection(), pick, candidates),
         faux: () => `${post.title}\n\n${post.text.slice(0, 600) || post.title}`,
       });

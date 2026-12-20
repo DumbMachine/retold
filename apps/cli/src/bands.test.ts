@@ -18,6 +18,7 @@ import {
   sectionsOf,
   storyLimit,
   storyPrompt,
+  storyRoom,
   updateBrief,
   parseFiling,
   parsePicks,
@@ -89,7 +90,7 @@ test("the triage prompt carries the edges and the other sections, and never who 
   assert.doesNotMatch(prompt, /I run an agent platform/);
   assert.match(prompt, /It is not: Funding rounds\./);
   assert.match(prompt, /- Competitors: What rival products shipped\./);
-  assert.match(prompt, /0\. \[tc\] Told/);
+  assert.match(prompt, /0\. \[tc\] \(blurb\) Told/);
 });
 
 test("something of the library is told from all of it, and a post from how it begins", () => {
@@ -98,6 +99,18 @@ test("something of the library is told from all of it, and a post from how it be
   const pick = { title: "T", items: [0], why: "" };
   assert.match(storyPrompt(book, industry, pick, [{ ...post, whole: true }]), /THE END/);
   assert.doesNotMatch(storyPrompt(book, industry, pick, [post]), /THE END/);
+});
+
+test("a story is as long as its posts have something to tell", () => {
+  const post = (chars: number) => ({ feed: "a", feedName: "A", key: "k", title: "T", text: "a".repeat(chars) });
+  const pick = { title: "T", items: [0], why: "" };
+  assert.match(storyPrompt(book, industry, pick, [post(220)]), /only a line or two[^]*Write 42 to 70 words/);
+  const full = storyPrompt(book, { ...industry, depth: "brief" }, pick, [post(6_300)]);
+  assert.match(full, /This is not a summary[^]*Write 216 to 360 words/);
+  // Two posts about one event are told from both.
+  assert.match(storyPrompt(book, { ...industry, depth: "brief" }, { ...pick, items: [0, 1] }, [post(1_500), post(1_500)]), /Write 156 to 260 words/);
+  for (const chars of [0, 1_000, 4_000, 40_000]) assert.ok(storyRoom(chars, "deep").most >= storyRoom(chars, "brief").most);
+  assert.match(triagePrompt(book, industry, [post(220), post(6_300)]), /0\. \[a\] \(blurb\) T[^]*1\. \[a\] T/);
 });
 
 test("no prompt is told who the listener is, and a story is told without a lesson for them", () => {
