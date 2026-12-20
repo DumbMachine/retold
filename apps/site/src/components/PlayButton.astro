@@ -1,0 +1,115 @@
+---
+/** The play control and the sound it plays. Only one sound plays at a time. */
+import Icon from "./Icon.astro";
+
+interface Props {
+  src: string;
+  seconds: number;
+  label: string;
+  big?: boolean;
+}
+const { src, seconds, label, big = false } = Astro.props;
+const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+---
+
+<span class:list={["sound", { big }]} data-sound>
+  <button type="button" aria-label={label} aria-pressed="false">
+    <span class="on-play"><Icon name="play" size="42%" fill /></span>
+    <span class="on-pause"><Icon name="pause" size="42%" fill /></span>
+  </button>
+  {big ? null : <small>{length}</small>}
+  <audio src={src} preload="none"></audio>
+</span>
+
+<style>
+  .sound {
+    --s: 56px;
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .sound.big {
+    --s: 84px;
+  }
+  button {
+    width: var(--s);
+    height: var(--s);
+    border: 0;
+    border-radius: 99px;
+    background: var(--pen);
+    color: #1c2a66;
+    box-shadow: 4px 3px 0 var(--echo);
+    cursor: pointer;
+    padding: 0;
+    transition:
+      transform 70ms ease,
+      box-shadow 70ms ease;
+  }
+  button:active {
+    transform: translate(4px, 3px);
+    box-shadow: 0 0 0 var(--echo);
+  }
+  button:focus-visible {
+    outline: 3px solid var(--echo);
+    outline-offset: 5px;
+  }
+  button > span {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+  }
+  button > .on-pause,
+  .sound[data-playing] .on-play {
+    display: none;
+  }
+  .sound[data-playing] .on-pause {
+    display: grid;
+  }
+  .sound[data-playing] button {
+    animation: sound-breathe 2.4s ease-in-out infinite;
+  }
+  @keyframes sound-breathe {
+    0%,
+    100% {
+      box-shadow: 4px 3px 0 var(--echo);
+    }
+    50% {
+      box-shadow: 8px 6px 0 var(--echo);
+    }
+  }
+  small {
+    font: 700 15px/1 var(--body);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 860px) {
+    .sound.big {
+      --s: 68px;
+    }
+  }
+</style>
+
+<script>
+  const sounds = [...document.querySelectorAll<HTMLElement>("[data-sound]")];
+  for (const sound of sounds) {
+    const audio = sound.querySelector("audio");
+    const button = sound.querySelector("button");
+    if (!audio || !button) continue;
+    button.addEventListener("click", () => {
+      if (audio.paused) void audio.play().catch(() => undefined);
+      else audio.pause();
+    });
+    const show = () => {
+      sound.toggleAttribute("data-playing", !audio.paused);
+      button.setAttribute("aria-pressed", String(!audio.paused));
+    };
+    audio.addEventListener("play", () => {
+      for (const other of sounds) if (other !== sound) other.querySelector("audio")?.pause();
+      show();
+    });
+    audio.addEventListener("pause", show);
+    audio.addEventListener("ended", show);
+  }
+</script>

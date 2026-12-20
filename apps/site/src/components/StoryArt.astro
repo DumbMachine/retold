@@ -1,0 +1,38 @@
+---
+/** The cover of the story the page plays: a small boat at night, and what Shackleton took for a clearing sky. */
+---
+
+<svg viewBox="0 0 400 400" role="img" aria-label="A small boat under an enormous wave at night" preserveAspectRatio="xMidYMid slice">
+  <rect width="400" height="400" fill="#1c2a66"></rect>
+  <g fill="#f3efe9"><circle cx="300" cy="52" r="2.5"></circle><circle cx="348" cy="104" r="2"></circle><circle cx="246" cy="84" r="2"></circle><circle cx="366" cy="40" r="1.8"></circle><circle cx="272" cy="138" r="1.8"></circle></g>
+  <path d="M0 400V120C50 52 138 34 196 78c34 26 40 66 16 88-18 16-44 10-48-10-34 30-20 96 46 122 60 24 130 22 190 10v112z" fill="#b7a6dc"></path>
+  <path d="M0 120C50 52 138 34 196 78c34 26 40 66 16 88-18 16-44 10-48-10 18 4 32-4 32-22 0-26-32-46-72-44C76 92 34 122 0 164z" fill="#f7f4ef"></path>
+  <path d="M0 250c50-14 86 14 120 44s90 40 140 30 90-30 140-22v98H0z" fill="#7f72b8"></path>
+  <g class="boat">
+    <path d="M300 214v70" stroke="#25233a" stroke-width="5" stroke-linecap="round"></path>
+    <path d="M304 216c24 14 32 34 32 54h-32z" fill="#f7f4ef"></path>
+    <path d="M254 284h96c-6 22-20 32-34 32h-34c-14 0-24-12-28-32z" fill="#f0a531"></path>
+  </g>
+  <path d="M0 336c60-26 110 4 160 8s90-34 140-34 70 18 100 14v76H0z" fill="#3a4790"></path>
+</svg>
+
+<style>
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+  .boat {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: ride 5s ease-in-out infinite;
+  }
+  @keyframes ride {
+    0%,
+    100% {
+      transform: rotate(-9deg) translateY(2px);
+    }
+    50% {
+      transform: rotate(3deg) translateY(-7px);
+    }
+  }
+</style>

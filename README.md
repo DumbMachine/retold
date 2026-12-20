@@ -7,10 +7,12 @@
 
 # Retold
 
-### The modern way to read, learn and keep up.
+### Everything you meant to read, told as a story.
 
-Retold is the read-it-later app for listeners. Your saves pile up, your feeds go stale, and long reads are hard on a screen:<br>
-**hear them instead**, rewritten for the ear, or have an agent build an issue made just for you, and finally get to inbox zero.
+Retold takes the articles, feeds and books you never get to,<br>
+and **tells them to you out loud**, the way a good storyteller would.
+
+**[Hear one at retold.dmach.in](https://retold.dmach.in)** · **[Download for Mac](https://github.com/DumbMachine/retold/releases/latest)**
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-1c2a66?style=flat-square)](LICENSE)
 [![macOS · Apple silicon](https://img.shields.io/badge/macOS-Apple%20silicon-25233a?style=flat-square&logo=apple&logoColor=white)](#quick-start)
@@ -18,11 +20,11 @@ Retold is the read-it-later app for listeners. Your saves pile up, your feeds go
 [![MCP](https://img.shields.io/badge/MCP-every%20action%20is%20a%20tool-b7a6dc?style=flat-square)](#bring-your-own-agent-over-mcp)
 [![GitHub stars](https://img.shields.io/github/stars/DumbMachine/retold?style=flat-square&color=f0a531)](https://github.com/DumbMachine/retold/stargazers)
 
-[**Quick start**](#quick-start) · [**Read**](#read-from-backlog-to-all-caught-up) · [**Learn**](#learn-quench-your-curiosity) · [**Keep up**](#keep-up-an-issue-made-just-for-you) · [**MCP**](#bring-your-own-agent-over-mcp) · [**How it works**](#how-it-works) · [**Contributing**](#contributing)
+[**Quick start**](#quick-start) · [**Story, not summary**](#hear-the-story-not-the-summary) · [**Daily show**](#your-own-show-every-day) · [**Books**](#finally-finish-that-book) · [**MCP**](#bring-your-own-agent-over-mcp) · [**How it works**](#how-it-works) · [**Contributing**](#contributing)
 
 <br>
 
-<img src=".github/assets/demo.gif" alt="Retold: your reading list keeps piling up, so hear it instead" width="820">
+<a href="https://retold.dmach.in"><img src=".github/assets/story.jpg" alt="The wave at midnight, a story told by Retold from Shackleton's South. Press play at retold.dmach.in" width="820"></a>
 
 </div>
 
@@ -30,15 +32,15 @@ Retold is the read-it-later app for listeners. Your saves pile up, your feeds go
 
 ## Why Retold
 
-A reading list is a promise to your future self that rarely gets kept. Screens are tiring, there's never a quiet hour, and by the time you get to it, half of it is old news.
+The best things you save stay unread. Screens are tiring, there's never a quiet hour, and a summary gives you the facts without the reason you wanted them.
 
-Retold starts from a different place: **your ears are free.** On the walk, the commute, the washing up. So reading, learning and keeping up all become listening: everything you save or follow becomes something to hear, and not as a robot reading a web page aloud: each piece is **rewritten for the ear** by an agent, with pictures for each idea as you listen.
+But your ears are free: on the walk, the commute, the washing up. So Retold finds the thread in what you saved, and tells it in order, with the people, the numbers and the lines that carry it.
 
-- 🎧 **Save anything, hear it in about a second.** Articles, newsletters, feeds, YouTube videos, podcasts, PDFs, EPUBs, whole books.
-- 📰 **One issue a day, made for you.** Your feeds arrive as a short daily issue: every story told once, merged from every post about it.
-- ✅ **Inbox zero, by ear.** Things get ticked off as you hear them, on your Mac, iPhone and iPad.
-- 📚 **Learn anything.** A PDF becomes a feed of short episodes. Ask for a series on any subject.
-- 🔒 **Private by design.** The voice runs on your Mac, offline. Your library never leaves your computer.
+- 🎧 **Told, not summarised.** Each piece is as long as there is something to tell, and a two-line post is never padded.
+- 📰 **Your own show, every day.** What happened on the sites you follow, each story told once, with its sources named.
+- 📚 **Books you'll finish.** A PDF or an EPUB becomes short episodes, one idea each, and keeps your place.
+- 🖼️ **Drawn as you listen.** Steps, numbers and who is who appear as the voice gets there.
+- 🔒 **The voice is on your Mac.** It works offline. The text to be retold goes only to the AI you connect.
 - 🤖 **Agent-native.** Chat with it, or connect Claude Code (or any MCP client): every action in the app is a tool.
 
 <div align="center">
@@ -47,43 +49,49 @@ Retold starts from a different place: **your ears are free.** On the walk, the c
 
 ## Features
 
-### Read: from backlog to all caught up
+### Hear the story, not the summary
 
-Save a page with **⌥R** from the browser clipper, paste a link, drop in a file, or follow a site by its address alone: blogs, newsletters, YouTube channels, Apple Podcasts and subreddits. Press play and the first words arrive in about a second. Each piece is marked heard when you get to the end, wherever it's listed, on every device.
+A summary tells you what happened. A story makes you want to know what happens next. Retold is asked to find who wants what, what stands in the way and what turned, to keep the few details that carry it, and to use only what the source says. It is still written by AI and can get something wrong, so for anything in your library the original words are one switch away.
 
-<img src=".github/assets/inbox-zero.jpg" alt="A reading list being heard, one item at a time, down to zero unread" width="100%">
+<img src=".github/assets/not-the-summary.jpg" alt="The same moment from Shackleton's South, as a summary and as Retold tells it" width="100%">
 
-### Listen: made to be heard
+### Save anything
 
-Most writing is made for the eye. Retold's agents rewrite every article for the ear: the thread first, in order, with the details that carry it, so it lands the first time you hear it. The original is one switch away.
+Save a page with **⌥R** from the [browser clipper](apps/clipper/README.md), paste a link, or drop in a file: articles, YouTube videos, PDFs, EPUBs, Word files. Press play and the first words arrive in about a second, in the original words. Press **Retell** when you want it told as a story; you see roughly what that takes from your AI plan first, and Settings can retell everything, or nothing.
 
-- **Infographics as you listen.** Each idea is drawn as the voice reaches it, and marked on the scrubber.
-- **Words, like lyrics.** The sentence being spoken stays in the middle; tap any sentence to jump there.
-- **Extra context, in audio.** Every book comes with an overview of who is who and the key ideas, and your agent will write a short background piece on request.
-- **Everything a player should have.** A queue, speed, a sleep timer, the lock screen and headphone controls, likes, playlists, and a menu-bar player on the Mac.
+Everything a player should have is there too: a queue, speed, a sleep timer, the lock screen and headphone controls, likes, playlists, and a menu-bar player on the Mac. The words follow along like lyrics; press any sentence to jump there.
 
-<img src=".github/assets/made-to-be-heard.jpg" alt="Now Playing: a drawn scene for the idea being spoken" width="100%">
+### Your own show, every day
 
-### Keep up: an issue made just for you
+Follow a site by its address alone: blogs, newsletters, YouTube channels, Apple Podcasts and subreddits. Each day Retold picks what is worth telling and makes one issue of it, with every story told once, from every post about it, for as long as it's worth. You decide how stories are told, in plain sentences you can edit, and every change the agent makes can be undone.
 
-Tell your agent what you care about. It finds the best sources, follows them, and writes them into one issue each morning: every story told once, merged from every post about it, a few minutes each, with its sources. You decide how stories are told, in plain sentences you can edit line by line, and every change the agent makes can be undone.
+<img src=".github/assets/your-own-show.jpg" alt="Today's issue on a phone, with each story's length and sources" width="100%">
 
-<img src=".github/assets/your-issue.jpg" alt="The agent chat, and today's issue being written on the phone" width="100%">
+### Finally finish that book
 
-### Learn: quench your curiosity
+Drop it in. Retold cuts it **by idea, not by chapter**, groups the episodes into parts, and you can start listening in a minute or two while the rest is written. Each episode keeps one line to remember, and every part ends with a few questions, which come back until you know them.
 
-Have a book or a paper you've been meaning to get to? Drop it in. Retold cuts it **by idea, not by chapter**, groups the episodes into parts, and you can start listening in a minute or two while the rest is written. Each episode keeps one line to remember, and every part ends with a few questions, which come back until you know them.
+<img src=".github/assets/finish-that-book.jpg" alt="A book as short episodes, with Test yourself" width="100%">
 
-Curious about something else? Ask: *"Teach me how interest rates work, in five short pieces."* The agent writes the series for the ear, in order, as a playlist.
+### See it as you hear it
 
-<img src=".github/assets/learn.jpg" alt="A book broken into a feed of episodes, with Test yourself" width="100%">
+When a story has steps, numbers or people to keep straight, Retold draws them as the voice gets there, and marks each drawing on the scrubber.
+
+<img src=".github/assets/see-it.jpg" alt="Now Playing: a drawing for the idea being spoken" width="100%">
+
+### Ask for a story about anything
+
+*"Teach me how interest rates work, in five short pieces."* The agent writes the series for the ear, in order, as a playlist. It also finds and follows sources, and changes how your stories are told.
+
+<img src=".github/assets/ask-for-a-story.jpg" alt="The agent making a five-part series" width="100%">
 
 ### Private by design
 
 - **The voice is on-device.** Speech is made by [MLX Audio](https://github.com/Blaizzy/mlx-audio) running [Kokoro](https://huggingface.co/mlx-community/Kokoro-82M-bf16) on your Mac. Nothing you listen to is sent anywhere to be read aloud. Spanish, French, Italian and Portuguese get a voice of their own.
-- **Your library stays local.** Feeds, books, recordings and what you've heard live in `~/.hello` on your computer.
+- **Your library stays local.** Feeds, books and recordings live in `~/.hello` on your Mac. What you've heard is kept by the browser or app you heard it in.
+- **Retelling uses your AI.** The text of what is retold, and of each day's issue, goes to the model you connect. With none connected, nothing is sent and Retold reads the originals aloud.
 - **Bring your own AI.** Retold uses the sign-ins already on your Mac (Claude Code, Codex, Cursor) or a key you paste (Anthropic, OpenAI, Google, OpenRouter, xAI and more), and moves to the next model when one is busy.
-- **On your phone, over your Wi-Fi.** Scan a QR code in Settings and your iPhone or iPad plays through your Mac's voice and library. No cloud in between.
+- **On your phone, over your Wi-Fi.** Scan a QR code in Settings and your iPhone or iPad plays through your Mac's voice and library, while the Mac is on. No cloud in between.
 
 ### Bring your own agent, over MCP
 
@@ -152,7 +160,7 @@ pnpm install:mac              # builds Retold.app, puts it in /Applications and 
 | [`apps/voice`](apps/voice) | The on-device speech engine: MLX Audio through uv, started and stopped by the program. |
 | [`apps/desktop`](apps/desktop) | The Mac app (Tauri): a window and a menu-bar player. |
 | [`apps/clipper`](apps/clipper) | The browser clipper (WXT): save a page, a link or a selection with ⌥R. |
-| [`apps/site`](apps/site) | The landing page (Astro). |
+| [`apps/site`](apps/site) | The landing page, [retold.dmach.in](https://retold.dmach.in) (Astro, on Cloudflare). |
 
 [`AGENTS.md`](AGENTS.md) is the full specification of how every part behaves, written for people and coding agents alike.
 
@@ -167,7 +175,7 @@ node --experimental-strip-types --test apps/cli/src/*.test.ts
 
 ## Support Retold
 
-If Retold helps you get through your reading list, **[give it a ⭐ on GitHub](https://github.com/DumbMachine/retold)**. It's the best way to help other listeners find it.
+If Retold tells you something you would never have read, **[give it a ⭐ on GitHub](https://github.com/DumbMachine/retold)**. It's the best way to help other listeners find it.
 
 <a href="https://star-history.com/#DumbMachine/retold&Date">
   <picture>

@@ -8,11 +8,11 @@ import { BOOK_COVER } from "../../sources";
 import Icon from "../Icon.astro";
 
 const stories = [
-  { title: "A shop in Aden", length: "4 min", state: "heard" },
-  { title: "The first mill", length: "5 min", state: "heard" },
-  { title: "Licence Raj", length: "6 min", state: "playing" },
-  { title: "The polyester bet", length: "7 min", state: "" },
-  { title: "Reading the government", length: "5 min", state: "" },
+  { title: "A shop in Aden", length: "2 min", state: "heard" },
+  { title: "The first mill", length: "2 min", state: "heard" },
+  { title: "Licence Raj", length: "3 min", state: "playing" },
+  { title: "The polyester bet", length: "3 min", state: "" },
+  { title: "Reading the government", length: "2 min", state: "" },
 ];
 ---
 
@@ -29,7 +29,7 @@ const stories = [
     </div>
   </div>
   <div class="right">
-    <p class="part"><b>Part 1 · Aden</b><span class="ui-meta">14 stories · 1 h 2 min · 2 heard</span></p>
+    <p class="part"><b>Part 1 · Aden</b><span class="ui-meta">14 stories · 28 min · 2 heard</span></p>
     {
       stories.map((story, index) => (
         <div class:list={["ui-row", story.state]}>
@@ -77,6 +77,9 @@ const stories = [
     flex-direction: column;
     align-items: flex-start;
     gap: 0.45em;
+  }
+  .head > :global(.cover) {
+    margin-bottom: 0.9em;
   }
   .head .t {
     font: 800 1.9em/1 var(--display);

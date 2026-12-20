@@ -1,0 +1,9 @@
+{
+  // The landing page on Cloudflare. `pnpm run deploy` builds and publishes it. worker.js says why there is a Worker.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "retold-site",
+  "main": "./worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/", "/audio/*", "/film/*"] },
+  "routes": [{ "pattern": "retold.dmach.in", "custom_domain": true }]
+}

@@ -1,0 +1,53 @@
+---
+/** One idea of the page: a short line, one sentence, and a demo on a panel in a Stages colour, with whoever does that work sitting on it. */
+import Agent from "./Agent.astro";
+
+interface Props {
+  id: string;
+  colour: string;
+  who: "editor" | "reader" | "cutter" | "teller" | "scout";
+  width: string;
+}
+const { id, colour, who, width } = Astro.props;
+---
+
+<section id={id}>
+  <div class="wrap">
+    <div class="say reveal">
+      <h2><slot name="title" /></h2>
+      <p class="lead"><slot name="line" /></p>
+    </div>
+    <div class="panel reveal" data-demo style={`--c:${colour};--w:${width}`}>
+      <div class="demo">
+        <span class="who"><Agent who={who} mood="working" size="100%" /></span>
+        <slot />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .panel {
+    background: var(--c);
+    border-radius: clamp(28px, 4vw, 56px);
+    margin-top: clamp(36px, 4.5vw, 60px);
+    padding: clamp(84px, 10vw, 130px) clamp(20px, 5vw, 80px) 0;
+    overflow: hidden;
+  }
+  .demo {
+    position: relative;
+    width: min(100%, var(--w));
+    margin: 0 auto -5%;
+  }
+  .who {
+    position: absolute;
+    z-index: 0;
+    width: clamp(64px, 8vw, 104px);
+    bottom: calc(100% - 6px);
+    left: 12%;
+  }
+  .demo > :global(.device) {
+    position: relative;
+    z-index: 1;
+  }
+</style>
