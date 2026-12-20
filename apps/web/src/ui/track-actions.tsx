@@ -160,10 +160,19 @@ export function wholeActions(entries: readonly { readonly track?: Track; readonl
 }
 
 function addToIssue(track: Track, url: string | undefined): void {
+  sendToIssue({ title: track.title, text: track.spoken, feed: track.feedId, feedName: track.feedName, ...(url ? { url } : {}) });
+}
+
+/** An article or a video of the library, told as one short story of today's issue. */
+export function addWorkToIssue(id: string): void {
+  sendToIssue({ work: id });
+}
+
+function sendToIssue(what: Record<string, unknown>): void {
   void fetch("/api/issue/add", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ title: track.title, text: track.spoken, feed: track.feedId, feedName: track.feedName, ...(url ? { url } : {}) }),
+    body: JSON.stringify(what),
   })
     .then(async (response) => {
       if (!response.ok) throw new Error();

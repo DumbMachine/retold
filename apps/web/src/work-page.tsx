@@ -1,13 +1,13 @@
-import { CircleCheck, CornerDownRight, ExternalLink, GraduationCap, ListChecks, LocateFixed, Pencil, Trash2, Undo2 } from "lucide-react";
+import { CircleCheck, CornerDownRight, ExternalLink, GraduationCap, ListChecks, LocateFixed, Newspaper, Pencil, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { KIND_WORD, bookPlace, loadPassage, loadRoughPassage, loadWork, passageTrack, removeWork, renameWork, resumeWork, roughTrack, storySeconds, useWork, wantStory, workTrack, type Work, type WorkPart } from "@/library";
+import { KIND_WORD, ROUGH_BASE, bookPlace, loadPassage, loadRoughPassage, loadWork, passageTrack, removeWork, renameWork, resumeWork, retellCost, retellWork, roughTrack, storySeconds, useWork, wantStory, workTrack, type Work, type WorkPart } from "@/library";
 import { usePlayer, type Track } from "@/player/player";
 import { Quiz, cardsOf, type Card } from "@/review-page";
-import { goBack, navigate } from "@/router";
+import { go, goBack, navigate } from "@/router";
 import "@/study";
 import { heardKey, readHeard, setHeard, subscribeHeard } from "@/triage";
-import { ActionSheet, Chip, ConfirmSheet, EmptyState, InlineNotice, ModelNotice, PlaylistHeader, Section, TopBar, TrackRow, TrackRowSkeleton, say, spanOf, trackActions, useModel, usePlaylist, wholeActions, type Entry, type MenuItem } from "@/ui";
+import { ActionSheet, Chip, ConfirmSheet, EmptyState, InlineNotice, ModelNotice, PlaylistHeader, Section, TopBar, TrackRow, TrackRowSkeleton, addWorkToIssue, say, spanOf, trackActions, useModel, usePlaylist, wholeActions, type Entry, type MenuItem } from "@/ui";
 
 const WORDS_KEY = "hello.library.words";
 
@@ -106,6 +106,8 @@ export function WorkPage({ id }: { readonly id: string }) {
   const site = /^https?:\/\//.test(work.origin) ? work.origin : null;
   const kind = KIND_WORD[work.kind];
   const making = work.status === "reading" || work.status === "cutting" || work.status === "writing";
+  // Its text is here and nothing is asked of the model until Retell is pressed.
+  const resting = work.status === "original";
   const waiting = work.status === "paused" || work.progress?.waiting === true;
   const here = `/library/${work.id}`;
   const keys = entries.map((entry) => entry.key);
@@ -120,6 +122,7 @@ export function WorkPage({ id }: { readonly id: string }) {
   const menu: MenuItem[] = [
     ...wholeActions(entries, player, work?.title ?? "this"),
     ...(entries.length > 0 ? (["-"] as const) : []),
+    ...(work.kind !== "book" && entries.length > 0 ? [{ label: "Add to today's issue", icon: Newspaper, hint: "As one short story", onSelect: () => addWorkToIssue(work.id) }] : []),
     { label: "What you learned", icon: GraduationCap, onSelect: () => navigate("/review") },
     { label: "Rename", icon: Pencil, onSelect: () => setRenaming(true) },
     ...(run.heardCount > 0 ? [{ label: "Start over", icon: Undo2, hint: "Marks nothing as heard", onSelect: () => setAsking("over") }] : []),
@@ -139,6 +142,15 @@ export function WorkPage({ id }: { readonly id: string }) {
     return resumeWork(work!.id)
       .then(reload)
       .catch(() => setProblem("Could not start that again. Is the app still running?"))
+      .finally(() => setResuming(false));
+  }
+
+  function retell() {
+    setResuming(true);
+    setProblem(null);
+    return retellWork(work!.id)
+      .then(reload)
+      .catch((caught: unknown) => setProblem(caught instanceof Error ? caught.message : "Could not start retelling that."))
       .finally(() => setResuming(false));
   }
 
@@ -198,7 +210,7 @@ export function WorkPage({ id }: { readonly id: string }) {
         cover={{ title: work.title, kind: work.kind }}
         eyebrow={kind}
         title={work.title}
-        meta={[work.author, total > 0 ? `${total} ${total === 1 ? "story" : "stories"}` : null, listenable ? (original ? spanOf(own) : work.retoldEstimated ? `about ${spanOf(retold)} retold` : spanOf(retold)) : null].filter(Boolean).join(" · ")}
+        meta={[work.author, total > 0 ? `${total} ${total === 1 ? "story" : "stories"}` : null, listenable ? (original || (resting && total === 0) ? spanOf(own) : work.retoldEstimated ? `about ${spanOf(retold)} retold` : spanOf(retold)) : null].filter(Boolean).join(" · ")}
         {...(work.overview?.summary ? { description: work.overview.summary } : {})}
         {...(total > 0 && place
           ? {
@@ -231,6 +243,29 @@ export function WorkPage({ id }: { readonly id: string }) {
               {toGo} {listenable ? "You can listen now." : "This carries on if you leave the page."}
             </span>
           </p>
+        ) : null}
+        {resting ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-ui="retell">
+            <p className="t-meta min-w-0 flex-1 basis-64">
+              {total > 0 ? `${work.stories.filter((story) => story.spoken !== undefined).length} of ${total} stories are retold, and the rest plays in its original words. ` : "It plays in its original words. "}
+              {work.retelling === "none" ? (
+                <>
+                  Retelling is off in{" "}
+                  <a href="/settings#retelling" className="font-semibold text-pen-ink underline-offset-2 hover:underline" onClick={(event) => go(event, "/settings#retelling")}>
+                    Settings
+                  </a>
+                  .
+                </>
+              ) : (
+                `Retelling makes short stories of ${total > 0 ? "what is left" : "it"}, with visuals and questions.${work.retell ? ` ${retellCost(work.retell)}, or somewhat more.` : ""}`
+              )}
+            </p>
+            {work.retelling === "none" ? null : (
+              <button type="button" disabled={resuming} className="btn btn-line lip-sm mb-[3px] h-9 shrink-0 px-3.5 text-xs disabled:opacity-50" onClick={() => void retell()}>
+                {resuming ? "Starting…" : total > 0 ? "Retell the rest" : "Retell"}
+              </button>
+            )}
+          </div>
         ) : null}
         {work.status === "error" ? (
           <InlineNotice tone="problem" action={{ label: "Try again", busy: resuming, onPress: () => void again() }}>
@@ -516,7 +551,7 @@ export function LibraryFeeder() {
   useEffect(() => {
     if (!id || !short || busy.current || !track) return;
     // A story of this book playing from some other playlist is that playlist's business, not the book's.
-    if (track.via === "queue" || track.index >= 100_000 || (track.from?.href !== undefined && track.from.href !== `/library/${id}`)) return;
+    if (track.via === "queue" || (track.from?.href !== undefined && track.from.href !== `/library/${id}`)) return;
     busy.current = true;
     void (async () => {
       const work = await loadWork(id);
@@ -527,6 +562,17 @@ export function LibraryFeeder() {
         const entry = storyEntry(work, index, own);
         const next = entry.track ?? (await entry.load?.().catch(() => undefined));
         if (next?.spoken) tracks.push(next);
+      }
+      // After the stories there are, the text that is in none, when that is what is being listened to.
+      if (work.status === "original" || lastIndex >= ROUGH_BASE) {
+        for (const run of work.rough ?? []) {
+          if (tracks.length >= 8) break;
+          if (ROUGH_BASE + run.from <= lastIndex || heard.has(heardKey({ feedId: `lib:${id}`, title: run.title }))) continue;
+          const next = await loadRoughPassage(id, run.from, run.to)
+            .then((text) => roughTrack(work, run, text))
+            .catch(() => undefined);
+          if (next?.spoken) tracks.push(next);
+        }
       }
       if (tracks.length > 0) {
         player.extend(tracks, track.from ?? { name: work.title, href: `/library/${id}` });

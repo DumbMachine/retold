@@ -263,7 +263,7 @@ function clipperSteps(): Step[] {
       key: "store",
       scene: <StoreScene browser={browser} />,
       title: `Add Retold to ${browser}`,
-      text: "Save any article, newsletter or thread to your Library in one click, without leaving the page. It is retold and ready to hear by the time you are.",
+      text: "Save any article, newsletter or thread to your Library in one click, without leaving the page. It is ready to hear by the time you are.",
       primary: url ? { label: `Add to ${browser}`, icon: <ArrowUpRight className="size-4" strokeWidth={2.75} />, run: () => window.open(url, "_blank", "noopener") } : { label: "Coming soon", disabled: true },
       secondary: { label: url ? "I've installed it" : "See how it will work" },
       ...(url ? {} : { note: "The clipper is on its way. These steps show how it will work." }),
@@ -291,7 +291,7 @@ function clipperSteps(): Step[] {
       key: "library",
       scene: <SavedScene />,
       title: "It waits in your Library",
-      text: "A saved page is cut into stories and retold, and joins your Library. Press play when you are ready, or like it for later.",
+      text: "A saved page joins your Library, ready to hear in its own words. Press Retell to have it told as short stories, or like it for later.",
       primary: { label: "Done", run: done },
     },
   ];

@@ -20,6 +20,7 @@ import {
   type PreparationProgress,
   type SpeechSettings,
 } from "@/player/prepare";
+import { loadRetelling, saveRetelling, type Retelling } from "@/library";
 import { Chip, TopBar } from "@/ui";
 
 const AHEAD_LABEL: Record<AheadMode, string> = {
@@ -64,6 +65,7 @@ export function SettingsShell({ theme, onTheme }: { readonly theme: "light" | "d
           </div>
         </section>
         <ModelSettingsSection />
+        <RetellingSection />
         <PhoneSettingsSection />
         <SettingsPage />
         <section className="flex flex-col gap-2" data-ui="help">
@@ -364,6 +366,74 @@ function TextField({
         </datalist>
       ) : null}
     </div>
+  );
+}
+
+const RETELLING_LABEL: Record<Retelling, string> = { all: "Everything", chosen: "Only what I choose", none: "Nothing" };
+
+const RETELLING_NOTE: Record<Retelling, string> = {
+  all: "Everything you add from now on is retold by itself. What is here already in its original words waits for Retell.",
+  chosen: "What you add plays in its original words, and the AI is not asked for anything. Press Retell on a book, an article or a video to have it retold. Its page says about what that takes.",
+  none: "Everything plays in its original words. What was retold before still plays, with its visuals.",
+};
+
+/** What in the library is retold. It saves at once, and stops what it no longer covers. */
+function RetellingSection() {
+  const [mode, setMode] = useState<Retelling | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    loadRetelling()
+      .then((next) => {
+        if (!live) return;
+        setMode(next);
+        // A work's page links here by name, and the section is not there until now.
+        if (window.location.hash === "#retelling") window.setTimeout(() => document.getElementById("retelling")?.scrollIntoView({ block: "start" }), 60);
+      })
+      .catch((caught: unknown) => live && setError(caught instanceof Error ? caught.message : "Could not read this."));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  function choose(next: Retelling): void {
+    if (busy || next === mode) return;
+    setBusy(true);
+    setError(null);
+    setSaid(null);
+    saveRetelling(next)
+      .then((stopped) => {
+        setMode(next);
+        setSaid(stopped > 0 ? `Saved. Retelling stopped for ${stopped} ${stopped === 1 ? "thing" : "things"} under way; what was retold stays.` : "Saved.");
+      })
+      .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "Could not save that."))
+      .finally(() => setBusy(false));
+  }
+
+  return (
+    <section className="flex flex-col gap-2" data-ui="retelling" id="retelling">
+      <h2 className="t-section">What to retell</h2>
+      <p className="t-meta">Retelling turns a text into short stories for the ear. The AI reads all of it twice, so a long book takes hundreds of calls. This is about your Library; the daily issue is still written from your feeds.</p>
+      {mode ? (
+        <>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="What to retell">
+            {(["all", "chosen", "none"] as const).map((option) => (
+              <Chip key={option} label={RETELLING_LABEL[option]} on={mode === option} onPress={() => choose(option)} />
+            ))}
+          </div>
+          <p className="t-meta">{RETELLING_NOTE[mode]}</p>
+        </>
+      ) : null}
+      {said ? (
+        <p className="t-meta" role="status">
+          {said}
+        </p>
+      ) : null}
+      {error ? <p className="t-meta text-destructive">{error}</p> : null}
+    </section>
   );
 }
 

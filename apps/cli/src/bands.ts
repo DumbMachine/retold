@@ -13,6 +13,8 @@ const CANDIDATE_LIMIT = 120;
 const UNDATED_PER_FEED = 3;
 const SEEN_DAYS = 10;
 const TEXT_LIMIT = { brief: 2_500, deep: 9_000 } as const;
+/** Something of the library is told from the whole of it, up to about an hour of speech, and not from how it begins. */
+const WHOLE_LIMIT = 60_000;
 const STORY_LIMIT = { brief: 6, deep: 3 } as const;
 /** The section nobody made: every followed source that is filed under no section of the reader's own. */
 export const EVERYTHING = "everything";
@@ -96,6 +98,8 @@ export interface Candidate {
   readonly link?: string;
   readonly publishedAt?: string;
   readonly text: string;
+  /** An article or a video of the library, told from all of it. */
+  readonly whole?: boolean;
 }
 
 export interface Pick {
@@ -293,10 +297,12 @@ export function storyPrompt(book: BandBook, band: Section, pick: Pick, candidate
   const posts = pick.items.flatMap((index) => {
     const item = candidates[index];
     if (!item) return [];
-    return [`From ${item.feedName}${item.publishedAt ? `, ${item.publishedAt.slice(0, 10)}` : ""}: ${item.title}\n${item.text.slice(0, TEXT_LIMIT[band.depth]) || "(headline only)"}`];
+    return [`From ${item.feedName}${item.publishedAt ? `, ${item.publishedAt.slice(0, 10)}` : ""}: ${item.title}\n${item.text.slice(0, item.whole ? WHOLE_LIMIT : TEXT_LIMIT[band.depth]) || "(headline only)"}`];
   });
-  const length =
-    band.depth === "deep"
+  const whole = pick.items.some((index) => candidates[index]?.whole);
+  const length = whole
+    ? "Write 120 to 200 words. Say what the piece is about and what it argues or shows, with the two or three details that make it concrete, and how it comes out. Stop there."
+    : band.depth === "deep"
       ? "Write 250 to 450 words. Open with what changed, then how it works or why it happened, then what the posts themselves say follows from it."
       : "Write 50 to 100 words. Say what happened, with the figure or the name that makes it concrete, and who said it. Stop there.";
   return [
@@ -815,6 +821,7 @@ export interface PickedPost {
   readonly feedName: string;
   readonly url?: string;
   readonly text: string;
+  readonly whole?: boolean;
 }
 
 /** Puts a post into today's issue. It is kept until its story is written, so a model that is away only delays it. */
@@ -828,7 +835,7 @@ export async function addPicked(post: PickedPost, root = agentDirectory()): Prom
     }
     const wanted = await readWanted(root);
     if (wanted.some((item) => (item.url ?? item.title) === key)) return true;
-    await writeJson(wantedPath(root), [...wanted, { ...post, text: post.text.slice(0, TEXT_LIMIT.deep) }]);
+    await writeJson(wantedPath(root), [...wanted, { ...post, text: post.text.slice(0, post.whole ? WHOLE_LIMIT : TEXT_LIMIT.deep) }]);
     const made = await readDay(PICKED, day, root);
     await writeJson(dayPath(root, PICKED, day), { day, status: "running", read: 0, stories: made?.stories ?? [] } satisfies BandDay);
     return false;
@@ -854,7 +861,7 @@ async function writePicked(root: string): Promise<void> {
     const file = dayPath(root, PICKED, day);
     const stories = (await readDay(PICKED, day, root))?.stories ?? [];
     await writeJson(file, { day, status: "running", read: 0, stories } satisfies BandDay);
-    const candidates: Candidate[] = [{ feed: post.feed, feedName: post.feedName, key: post.url ?? post.title, title: post.title, ...(post.url ? { link: post.url } : {}), text: post.text }];
+    const candidates: Candidate[] = [{ feed: post.feed, feedName: post.feedName, key: post.url ?? post.title, title: post.title, ...(post.url ? { link: post.url } : {}), text: post.text, ...(post.whole ? { whole: true } : {}) }];
     const pick: Pick = { title: post.title, items: [0], why: "You added it." };
     let story: Story | undefined;
     try {

@@ -14,12 +14,17 @@ export interface WorkSummary {
   readonly kind: WorkKind;
   readonly origin: string;
   readonly addedAt: number;
-  readonly status: "reading" | "cutting" | "writing" | "ready" | "paused" | "error";
+  /** original: it plays in its own words, and is not retold until that is asked for. */
+  readonly status: "reading" | "original" | "cutting" | "writing" | "ready" | "paused" | "error";
   readonly error?: string;
   /** When a paused work will try the model again, in milliseconds. */
   readonly retryAt?: number;
   readonly partCount?: number;
   readonly progress?: WorkProgress;
+  /** What retelling the rest would ask of the model, while it rests in its original words. */
+  readonly retell?: { readonly calls: number; readonly tokens: number };
+  /** How many runs of text are not in stories yet. They play as they are. */
+  readonly passages?: number;
   /** How much of the text has been cut into stories, from 0 to 1. */
   readonly cut: number;
   readonly stories: number;
@@ -33,7 +38,7 @@ export interface WorkSummary {
 }
 
 export interface WorkProgress {
-  readonly stage: "reading" | "cutting" | "writing" | "done" | "paused" | "error";
+  readonly stage: "reading" | "original" | "cutting" | "writing" | "done" | "paused" | "error";
   readonly done: number;
   readonly total: number;
   /** How far along the whole job is, from 0 to 1. */
@@ -109,9 +114,13 @@ export interface Work extends Omit<WorkSummary, "stories"> {
   readonly parts?: readonly WorkPart[];
   readonly overview?: WorkOverview;
   readonly rough?: readonly RoughPassage[];
+  /** What Settings says is retold. */
+  readonly retelling?: Retelling;
   /** Questions on a short work that has no parts. */
   readonly questions?: readonly Question[];
 }
+
+export type Retelling = "all" | "chosen" | "none";
 
 export const KIND_WORD: Record<WorkKind, string> = { book: "Book", article: "Article", video: "Video", file: "Document" };
 
@@ -154,6 +163,27 @@ async function json(response: Response, fallback: string): Promise<Record<string
 /** Asks for a paused work to be taken up again now. */
 export async function resumeWork(id: string): Promise<void> {
   await json(await fetch(`/api/library/${id}/resume`, { method: "POST" }), "Could not start that again");
+}
+
+/** Asks for a work to be retold, from the start or from where it was left. */
+export async function retellWork(id: string): Promise<void> {
+  await json(await fetch(`/api/library/${id}/retell`, { method: "POST" }), "Could not start retelling that");
+}
+
+export async function loadRetelling(): Promise<Retelling> {
+  return (await json(await fetch("/api/retelling"), "Could not read what is retold")).mode as Retelling;
+}
+
+/** Saves what is retold, and says how many works under way that stopped. */
+export async function saveRetelling(mode: Retelling): Promise<number> {
+  const body = await json(await fetch("/api/retelling", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode }) }), "Could not save that");
+  return typeof body.stopped === "number" ? body.stopped : 0;
+}
+
+/** "About 180 calls to the model and 640,000 tokens", as a guess is said. Short, for a menu: "About 180 calls, 640,000 tokens". */
+export function retellCost(cost: { readonly calls: number; readonly tokens: number }, short = false): string {
+  const calls = cost.calls >= 20 ? Math.round(cost.calls / 10) * 10 : cost.calls;
+  return `About ${calls} ${calls === 1 ? "call" : "calls"}${short ? "," : " to the model and"} ${cost.tokens.toLocaleString("en-US")} tokens`;
 }
 
 /** Says a story is about to be heard, so it and the next few are written before the rest. */

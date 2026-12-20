@@ -3,12 +3,12 @@
  * all ShelfRows, and pressing one opens its page. The kind shown is in the address (/library?kind=feeds),
  * so a link can open the Library on feeds alone and Back returns to the same filter.
  */
-import { ArrowDownAZ, Clock, Download, FileUp, ListMusic, ListPlus, ListStart, Play, Plus, RefreshCw, Rss, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowDownAZ, Clock, Download, FileUp, ListMusic, ListPlus, ListStart, Newspaper, Play, Plus, RefreshCw, Rss, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 
 import { openAdd } from "@/add-sheet";
 import { addTitle, dropTitle, importOpml, loadStand, type Stand } from "@/issue";
-import { KIND_WORD, bookPlace, loadLibrary, removeWork, useWorks, type WorkSummary } from "@/library";
+import { KIND_WORD, bookPlace, loadLibrary, removeWork, retellCost, retellWork, useWorks, type WorkSummary } from "@/library";
 import { loadLists, removeList, type ListSummary } from "@/lists";
 import { usePlayer } from "@/player/player";
 import { refreshAllFeeds } from "@/reader";
@@ -16,9 +16,9 @@ import { ReviewCard } from "@/review-page";
 import { SearchResults } from "@/search-results";
 import { RootActions } from "@/root-actions";
 import { navigate, useQuery } from "@/router";
-import { feedTracks, hand, heardInWork, listTracks, resumeWork, spanOf, workTracks } from "@/shelf";
+import { feedTracks, hand, heardInWork, listTracks, piecesOf, resumeWork, spanOf, workTracks } from "@/shelf";
 import { readCleared, readHeard, subscribeHeard } from "@/triage";
-import { Chip, ConfirmSheet, EmptyState, InlineNotice, Menu, ShelfRow, ShelfRowSkeleton, TopBar, addToPlaylist, playNext, say, type CoverKind, type MenuItem } from "@/ui";
+import { Chip, ConfirmSheet, EmptyState, InlineNotice, Menu, ShelfRow, ShelfRowSkeleton, TopBar, addToPlaylist, addWorkToIssue, playNext, say, type CoverKind, type MenuItem } from "@/ui";
 import { modelSentence, useModel } from "@/ui/model-notice";
 
 type Kind = "all" | "feeds" | "books" | "playlists" | "pieces";
@@ -268,12 +268,13 @@ export function LibraryHome({ onLibrary }: { readonly onLibrary: () => void }) {
       const place = full ? bookPlace(full, heard, { playing: player.track }) : null;
       const failed = work.status === "error";
       const paused = work.status === "paused";
+      const resting = work.status === "original";
       const busy = work.status === "reading" || work.status === "cutting" || work.status === "writing";
       const count = work.stories > 0 ? `${work.stories} ${work.stories === 1 ? "story" : "stories"}` : null;
       const meta = failed ? (
         <span className="text-destructive">{plain(work.error) ?? "This could not be read."}</span>
       ) : (
-        place && place.started ? place.text : [KIND_WORD[work.kind], count, lengthOfWork(work)].filter(Boolean).join(" · ")
+        place && place.started ? place.text : [KIND_WORD[work.kind], count, resting && done > 0 ? `${done} of ${piecesOf(work)} heard` : null, lengthOfWork(work), resting ? "original words" : null].filter(Boolean).join(" · ")
       );
       const working = busy ? preparingLine(work) : undefined;
       const waiting = paused ? `${work.stories > 0 ? `${work.written} of ${work.stories} stories retold. ` : ""}${sentence(modelSentence(model.ok ? { state: "down" } : model))}` : undefined;
@@ -290,8 +291,22 @@ export function LibraryHome({ onLibrary }: { readonly onLibrary: () => void }) {
             menuTitle={KIND_WORD[work.kind]}
             {...(working ? { detail: working.label, ...(working.value !== undefined ? { progress: working.value } : {}) } : waiting ? { detail: waiting } : place && place.started ? { progress: place.share } : work.stories > 0 && done > 0 && done < work.stories ? { progress: done / work.stories } : {})}
             actions={[
-              { label: "Play", icon: Play, disabled: work.stories === 0, onSelect: () => play(() => workTracks(work.id, readHeard()), "play", work.title, `/library/${work.id}`) },
-              ...whole(() => workTracks(work.id, readHeard()), work.title, work.stories === 0),
+              { label: "Play", icon: Play, disabled: piecesOf(work) === 0, onSelect: () => play(() => workTracks(work.id, readHeard()), "play", work.title, `/library/${work.id}`) },
+              ...whole(() => workTracks(work.id, readHeard()), work.title, piecesOf(work) === 0),
+              ...(work.kind !== "book" && piecesOf(work) > 0 ? [{ label: "Add to today's issue", icon: Newspaper, hint: "As one short story", onSelect: () => addWorkToIssue(work.id) }] : []),
+              ...(work.status === "original" && work.retell
+                ? [
+                    {
+                      label: "Retell",
+                      icon: Sparkles,
+                      hint: retellCost(work.retell, true),
+                      onSelect: () =>
+                        void retellWork(work.id)
+                          .then(pull)
+                          .catch((caught: unknown) => setNotice({ tone: "problem", text: caught instanceof Error ? caught.message : `${work.title} could not be retold.` })),
+                    },
+                  ]
+                : []),
               ...(paused || failed
                 ? ([
                     {
@@ -514,6 +529,8 @@ function readChoice<T extends string>(key: string, allowed: readonly T[], fallba
 
 /** The length of a whole work retold, as one number everywhere: the program's own total when it gives one. */
 export function lengthOfWork(work: WorkSummary): string | null {
+  // With nothing retold, how long it takes to hear is how long its own words take.
+  if (work.status === "original" && work.written === 0 && work.originalSeconds) return spanOf(work.originalSeconds);
   const total = work.retoldSeconds ?? work.seconds;
   if (!total || total <= 0) return null;
   return `${work.retoldEstimated ? "about " : ""}${spanOf(total)}`;

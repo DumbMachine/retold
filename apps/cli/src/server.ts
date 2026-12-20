@@ -19,7 +19,7 @@ import {
 import { addPicked, BandRequestError, PICKED, startPicked, fillScenes, listBands, moveEdges, runDueBands, saveBook, startBand, sweepBands, undoEdges } from "./bands.ts";
 import { fileFollowed, followAddress, importOpml, toOpml } from "./follow.ts";
 import { addItems, appendTracks, createList, likedKeys, listLists, ListRequestError, readList, removeList, setLiked, summaryOf, updateList, type ListItem } from "./lists.ts";
-import { addFile, addFromAddress, importLinks, detailOf as workDetail, drawnKeys, LibraryRequestError, listWorks, readPassage, readPassageRange, readUnits, readWork, removeWork, renameWork, resumeLibrary, resumeWork, summaryOf as workSummary, wantStory } from "./library.ts";
+import { addFile, addFromAddress, importLinks, issuePost, detailOf as workDetail, drawnKeys, LibraryRequestError, listWorks, readPassage, readPassageRange, readUnits, readWork, removeWork, renameWork, resumeLibrary, resumeWork, retellWork, setRetelling, summaryOf as workSummary, wantStory } from "./library.ts";
 import { dropCover, ensureCover, leftOut, listIssues, readIssue, standTitles } from "./issue.ts";
 import { listPublications, openPublication, publicationText, savePublication } from "./discover.ts";
 import { engineStatus } from "./engine.ts";
@@ -28,6 +28,7 @@ import {
   addFeed,
   listFeedSources,
   removeFeed,
+  agentDirectory,
   feedSettingsView,
   findFeed,
   listFeeds,
@@ -58,6 +59,7 @@ import {
   sweepInterrupted,
 } from "./playlists.ts";
 import { runtimeKind, type RuntimeKind } from "./runtime.ts";
+import { isRetelling, readRetelling } from "./retelling.ts";
 import { resolveStaticDir } from "./staticDir.ts";
 import { aheadProgress, pauseAhead, recordAhead } from "./ahead.ts";
 import { openSpeech, speechState, warmVoice } from "./speak.ts";
@@ -838,6 +840,12 @@ async function handleLibrary(request: IncomingMessage, response: ServerResponse,
       else sendJson(response, 200, { work: workSummary(await resumeWork(resume[1] ?? "")) });
       return true;
     }
+    const retell = /^\/api\/library\/([a-z0-9-]+)\/retell$/.exec(url.pathname);
+    if (retell) {
+      if (request.method !== "POST") sendJson(response, 405, { error: "Use POST" });
+      else sendJson(response, 200, { work: workSummary(await retellWork(retell[1] ?? "")) });
+      return true;
+    }
     const one = /^\/api\/library\/([a-z0-9-]+)$/.exec(url.pathname);
     if (one) {
       const id = one[1] ?? "";
@@ -858,7 +866,7 @@ async function handleLibrary(request: IncomingMessage, response: ServerResponse,
       }
       const work = await readWork(id);
       if (!work) sendJson(response, 404, { error: "That is not in your library" });
-      else sendJson(response, 200, { ...workDetail(work, Date.now(), work.cutTo === null ? [] : await readUnits(id), await drawnKeys()), model: modelStatus() });
+      else sendJson(response, 200, { ...workDetail(work, Date.now(), work.cutTo === null ? [] : await readUnits(id), await drawnKeys()), retelling: await readRetelling(agentDirectory()), model: modelStatus() });
       return true;
     }
     sendJson(response, 404, { error: "Not found" });
@@ -997,6 +1005,13 @@ async function handleBands(request: IncomingMessage, response: ServerResponse, u
   if (url.pathname === "/api/issue/add") {
     try {
       const body = request.method === "POST" ? await readBody(request) : null;
+      if (isRecord(body) && typeof body.work === "string") {
+        const added = await addPicked(await issuePost(body.work));
+        await dropCover();
+        void ensureCover().catch(() => undefined);
+        sendJson(response, 200, added);
+        return true;
+      }
       if (!isRecord(body) || typeof body.title !== "string" || typeof body.text !== "string" || !body.text.trim()) {
         sendJson(response, 400, { error: "Expected a post with a title and text" });
         return true;
@@ -1012,7 +1027,7 @@ async function handleBands(request: IncomingMessage, response: ServerResponse, u
       void ensureCover().catch(() => undefined);
       sendJson(response, 200, added);
     } catch (error: unknown) {
-      sendJson(response, errorStatus(error), { error: errorMessage(error, "Could not add that") });
+      sendJson(response, error instanceof LibraryRequestError ? error.status : errorStatus(error), { error: errorMessage(error, "Could not add that") });
     }
     return true;
   }
@@ -1233,6 +1248,21 @@ async function handleModels(request: IncomingMessage, response: ServerResponse, 
 }
 
 async function handleSpeech(request: IncomingMessage, response: ServerResponse, url: URL): Promise<boolean> {
+  if (url.pathname === "/api/retelling") {
+    try {
+      if (request.method === "GET") sendJson(response, 200, { mode: await readRetelling(agentDirectory()) });
+      else if (request.method !== "PUT") sendJson(response, 405, { error: "Use GET or PUT" });
+      else {
+        const body = await readBody(request);
+        if (!isRecord(body) || !isRetelling(body.mode)) sendJson(response, 400, { error: "Expected all, chosen or none" });
+        else sendJson(response, 200, await setRetelling(body.mode));
+      }
+    } catch (error: unknown) {
+      sendJson(response, errorStatus(error), { error: errorMessage(error, "Could not save that") });
+    }
+    return true;
+  }
+
   if (url.pathname === "/api/speech/settings") {
     if (request.method === "GET") {
       sendJson(response, 200, await speechLibrary());

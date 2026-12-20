@@ -8,7 +8,7 @@ export { PlayButton, type PlayButtonProps, type PlayState } from "./play-button"
 export { PlaylistHeader, type PlaylistHeaderProps } from "./playlist-header";
 export { PageScroller, TopBar, type TopBarProps } from "./top-bar";
 export { PlayingBars, TrackRow, TrackRowSkeleton, type TrackRowProps, type TrackState } from "./track-row";
-export { AddToPlaylist, TrackSheets, addToPlaylist, homeOf, playNext, say, trackActions, wholeActions, type TrackActionContext } from "./track-actions";
+export { AddToPlaylist, TrackSheets, addToPlaylist, addWorkToIssue, homeOf, playNext, say, trackActions, wholeActions, type TrackActionContext } from "./track-actions";
 export { spanOf, usePlaylist, type Entry, type PlaylistRun } from "./use-playlist";
 export { ConfirmSheet } from "./confirm";
 export { LikeButton, likeOrUnlike } from "./like-button";

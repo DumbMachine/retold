@@ -92,6 +92,14 @@ test("the triage prompt carries the edges and the other sections, and never who 
   assert.match(prompt, /0\. \[tc\] Told/);
 });
 
+test("something of the library is told from all of it, and a post from how it begins", () => {
+  const text = `${"a".repeat(20_000)}THE END`;
+  const post = { feed: "", feedName: "A", key: "k", title: "T", text };
+  const pick = { title: "T", items: [0], why: "" };
+  assert.match(storyPrompt(book, industry, pick, [{ ...post, whole: true }]), /THE END/);
+  assert.doesNotMatch(storyPrompt(book, industry, pick, [post]), /THE END/);
+});
+
 test("no prompt is told who the listener is, and a story is told without a lesson for them", () => {
   const candidates = gatherCandidates(feeds(), new Set(), now);
   const styled = { ...book, style: "Numbers first." };

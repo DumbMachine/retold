@@ -407,13 +407,13 @@ export function createAppMcpServer(options: { readonly localFiles?: boolean } = 
     {
       title: "Add to the library",
       description:
-        "Bring a web page, a YouTube video, or a PDF or EPUB at an address into the reader's library. The app reads it and cuts it into stories to listen to. Use this when the reader gives a link to something they want to hear, as opposed to a site they want to follow. For text you have in hand use add_text. A file on the reader's computer is added with add_file where that tool is offered; otherwise tell them to drop it on the Library page.",
+        "Bring a web page, a YouTube video, or a PDF or EPUB at an address into the reader's library. The app reads it and it can be heard in its own words; whether it is also retold as short stories is the reader's setting (retelling_settings, retell_work). Use this when the reader gives a link to something they want to hear, as opposed to a site they want to follow. For text you have in hand use add_text. A file on the reader's computer is added with add_file where that tool is offered; otherwise tell them to drop it on the Library page.",
       inputSchema: z.object({ url: z.string().describe("The address of the page, video, or file") }),
     },
     async (args) =>
       attempt(async () => {
         const work = await addFromAddress(args.url);
-        return ok({ id: work.id, title: work.title, kind: work.kind, page: `/library/${work.id}`, status: work.status, detail: progressOf(work).detail, ...(work.status === "reading" ? { note: "Its text is being fetched now, and that can fail: list_library says how it went. Its stories appear on its page as they are ready." } : {}) });
+        return ok({ id: work.id, title: work.title, kind: work.kind, page: `/library/${work.id}`, status: work.status, detail: progressOf(work).detail, ...(work.status === "reading" ? { note: "Its text is being fetched now, and that can fail: list_library says how it went. It can be heard as soon as it is here." } : {}) });
       }),
   );
 

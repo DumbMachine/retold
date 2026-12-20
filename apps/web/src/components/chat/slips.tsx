@@ -8,7 +8,7 @@ import { go } from "@/router";
 import { Agent, type AgentName } from "@/ui";
 
 /** The tools whose success is shown to the reader as a slip. */
-export const SLIP_TOOLS = new Set(["add_feed", "remove_feed", "update_feed", "save_section", "remove_section", "update_brief", "rewrite_section", "create_playlist", "add_to_playlist", "remove_playlist", "add_to_library", "follow_site", "follow_publication", "add_text", "edit_story", "add_story", "remove_story", "add_to_issue", "give_feedback", "update_playlist", "rename_work", "edit_work_story"]);
+export const SLIP_TOOLS = new Set(["add_feed", "remove_feed", "update_feed", "save_section", "remove_section", "update_brief", "rewrite_section", "create_playlist", "add_to_playlist", "remove_playlist", "add_to_library", "follow_site", "follow_publication", "add_text", "edit_story", "add_story", "remove_story", "add_to_issue", "give_feedback", "update_playlist", "rename_work", "edit_work_story", "retell_work"]);
 
 interface Slip {
   readonly id: string;
@@ -142,6 +142,13 @@ function slipFor(tool: ChatToolCall): Slip | undefined {
     case "add_to_library": {
       const id = text(result.id);
       return { id: tool.id, text: `+ Added ${text(result.title) ?? "it"} to your library`, ...(id ? { link: { href: `/library/${id}`, label: "Open it" } } : {}) };
+    }
+    case "retell_work": {
+      // Without confirm it only says what it would take, and nothing was changed.
+      const work = typeof result.work === "object" && result.work !== null ? (result.work as { id?: unknown; title?: unknown }) : undefined;
+      if (result.started !== true || !work) return undefined;
+      const id = text(work.id);
+      return { id: tool.id, text: `Retelling ${text(work.title) ?? "it"}`, ...(id ? { link: { href: `/library/${id}`, label: "Open it" } } : {}) };
     }
     case "edit_story":
       return { id: tool.id, text: `Changed the story ${text(result.title) ?? ""}`.trim(), link: { href: "/issue", label: "Open the issue" } };

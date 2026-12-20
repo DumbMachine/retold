@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { addFile, cutPrompt, kindOf, nextStory, outlinePrompt, parseCut, parseOverview, parseParts, passageOf, plainCut, progressOf, readPassageRange, readWork, renameWork, resumeWork, retellPrompt, roughOf, saneTitle, seams, splitTelling, summaryOf, titleFromName, headingIn, lengthsOf, detailOf, median, nextStudy, parseStudy, stagesOf, steadyLeft, studyGroups, studyPrompt, unitsFrom, windowEnd, wantStory, youtubeId, type Work, postText, sameAddressKey, readingStep, videoPageTitle } from "./library.ts";
+import { addFile, cutPrompt, kindOf, nextStory, outlinePrompt, parseCut, parseOverview, parseParts, passageOf, plainCut, progressOf, readPassageRange, readWork, renameWork, resumeWork, retellPrompt, roughOf, saneTitle, seams, splitTelling, summaryOf, titleFromName, headingIn, lengthsOf, detailOf, median, nextStudy, parseStudy, stagesOf, steadyLeft, studyGroups, studyPrompt, unitsFrom, windowEnd, wantStory, youtubeId, type Work, postText, sameAddressKey, readingStep, videoPageTitle, issuePost, retellEstimate, retellWork, setRetelling } from "./library.ts";
 
 const sentence = "The quick brown fox jumps over the lazy dog and then rests for a while under the old oak tree. ";
 
@@ -295,6 +295,7 @@ test("a long text is cut, outlined and written, and a model that stops answering
     return `Told: ${title}.\nTAKEAWAY: The fox always clears the dog in ${title}.`;
   };
   try {
+    await setRetelling("all", root);
     const added = await addFile("long.txt", Buffer.from(Array.from({ length: 90 }, () => sentence.repeat(8)).join("\n\n")), root);
     const cut = await settled(added.id, root, (work) => work.cutTo === null && work.outlined === true);
     assert.ok(cut.stories.length >= 12, `${cut.stories.length} stories`);
@@ -513,8 +514,87 @@ test("something that could not be read is read again on a second try", async () 
     const again = await resumeWork(added.id, root);
     assert.equal(again.status, "reading");
     assert.equal(again.error, undefined);
-    const read = await settled(added.id, root, (work) => work.status === "cutting");
+    const read = await settled(added.id, root, (work) => work.status === "original");
     assert.ok(read.units > 0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("nothing is asked of the model until Retell is pressed, and turning it off stops what is under way", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "hello-library-"));
+  const before = { dir: process.env.HELLO_AGENT_DIR, ...seams };
+  process.env.HELLO_AGENT_DIR = root;
+  let calls = 0;
+  let stopAt = 0;
+  seams.wait = 1;
+  seams.ask = async ({ prompt }) => {
+    calls += 1;
+    if (calls === stopAt) await setRetelling("none", root);
+    const window = /in numbered units (\d+) to (\d+)\./.exec(prompt);
+    if (window) {
+      const stories = [];
+      for (let from = Number(window[1]); from <= Number(window[2]); from += 5) stories.push({ from, to: Math.min(Number(window[2]), from + 4), title: `From ${from}`, about: "What it is." });
+      return JSON.stringify({ stories, open: null });
+    }
+    return /This part is/.test(prompt) ? "Told.\nTAKEAWAY: The fox always clears the dog." : "{}";
+  };
+  try {
+    const added = await addFile("resting.txt", Buffer.from(Array.from({ length: 30 }, () => sentence.repeat(8)).join("\n\n")), root);
+    const resting = await settled(added.id, root, (work) => work.status !== "reading");
+    assert.equal(resting.status, "original");
+    assert.match(progressOf(resting).detail, /plays in its original words/);
+    const summary = summaryOf(resting) as { passages: number; retell: { calls: number } };
+    assert.equal(summary.passages, roughOf(resting, Array.from({ length: resting.units }, () => "x")).length);
+    assert.ok(summary.retell.calls > 0);
+    // Asking for it to carry on is not asking for it to be retold.
+    assert.equal((await resumeWork(added.id, root)).status, "original");
+    assert.equal(calls, 0);
+
+    // The text is cut, then outlined, then told. The setting is turned off while the first telling is out: that answer is kept, and no other is asked for.
+    stopAt = 3;
+    await retellWork(added.id, root);
+    const stopped = await settled(added.id, root, (work) => work.status === "original" && work.stories.filter((item) => item.spoken).length === 1);
+    assert.equal(calls, 3);
+    assert.ok(stopped.stories.length > 3);
+    await wantStory(added.id, 3, root);
+    await assert.rejects(retellWork(added.id, root), /off in Settings/);
+    assert.equal(calls, 3);
+
+    // Choosing "only what I choose" starts nothing by itself that was not chosen, and Retell goes on from where it was.
+    await setRetelling("chosen", root);
+    await retellWork(added.id, root);
+    const ready = await settled(added.id, root, (work) => work.status === "ready");
+    assert.ok(ready.stories.every((item) => item.spoken === "Told."));
+  } finally {
+    Object.assign(seams, { ask: before.ask, wait: before.wait });
+    if (before.dir === undefined) delete process.env.HELLO_AGENT_DIR;
+    else process.env.HELLO_AGENT_DIR = before.dir;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("the estimate is near what a book of that length has really taken", () => {
+  // Measured on a book of 616,420 characters: 177 calls and about 635,000 tokens.
+  const book = retellEstimate({ stories: [], chars: 616_420, cutTo: 0, units: 806 });
+  assert.ok(book.calls > 150 && book.calls < 210, `${book.calls} calls`);
+  assert.ok(book.tokens > 540_000 && book.tokens < 730_000, `${book.tokens} tokens`);
+  // An article of 15,833 characters: 7 calls and about 18,000 tokens.
+  const article = retellEstimate({ stories: [], chars: 15_833, cutTo: 0, units: 23 });
+  assert.ok(article.calls >= 5 && article.calls <= 9, `${article.calls} calls`);
+  assert.ok(article.tokens > 13_000 && article.tokens < 24_000, `${article.tokens} tokens`);
+});
+
+test("an article joins the daily issue whole, and a book does not", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "hello-library-"));
+  try {
+    const short = await addFile("note.txt", Buffer.from(sentence.repeat(100)), root);
+    await settled(short.id, root, (work) => work.status === "original");
+    const post = await issuePost(short.id, root);
+    assert.ok(post.text.length > 9_000);
+    const book = await addFile("book.txt", Buffer.from(sentence.repeat(700)), root);
+    await settled(book.id, root, (work) => work.status === "original");
+    await assert.rejects(issuePost(book.id, root), /too long/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

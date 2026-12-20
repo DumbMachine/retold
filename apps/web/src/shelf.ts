@@ -3,7 +3,7 @@
  * from a Library row. Each of these fetches what it needs, builds the tracks, and hands them to the player.
  */
 import { loadList } from "@/lists";
-import { loadWork, workTrack, type Work, type WorkSummary } from "@/library";
+import { loadPassage, loadRoughPassage, loadWork, passageTrack, roughTrack, workTrack, type Work, type WorkSummary } from "@/library";
 import { itemTrack, type Track } from "@/player/player";
 import { loadFeed, type FeedHead, type FeedSummary } from "@/reader";
 import { heardKey, itemKey } from "@/triage";
@@ -12,6 +12,8 @@ export { spanOf } from "@/ui/use-playlist";
 
 /** A queue holds forty, so a long book hands over this many stories at a time. */
 const HAND_OVER = 30;
+/** Original words are fetched one run at a time, so only a few are handed over; LibraryFeeder brings the rest. */
+const FETCHED = 4;
 
 interface Plays {
   playTracks: (tracks: readonly Track[], index: number, from?: { readonly name: string; readonly href?: string }) => void;
@@ -24,6 +26,11 @@ export function heardInWork(heard: readonly string[], id: string): number {
   let count = 0;
   for (const key of heard) if (key.startsWith(lead)) count += 1;
   return count;
+}
+
+/** How much there is to hear in a work: its stories, and the runs of text not in stories yet. */
+export function piecesOf(work: WorkSummary): number {
+  return work.stories + (work.passages ?? 0);
 }
 
 /** The first story of a work not heard yet that has been written, or -1. */
@@ -43,10 +50,26 @@ export async function resumeWork(id: string): Promise<WorkSummary | undefined> {
   return body.work;
 }
 
+/** A work that is not being retold, or has no stories yet, from the first thing in it not heard, in its own words where it must be. */
+async function ownTracks(work: Work, known: ReadonlySet<string>): Promise<Track[]> {
+  const isHeard = (title: string) => known.has(heardKey({ feedId: `lib:${work.id}`, title }));
+  const steps: (() => Track | Promise<Track | undefined>)[] = [];
+  let fetched = 0;
+  const add = (title: string, ready: Track | undefined, load: () => Promise<Track | undefined>) => {
+    if (steps.length >= HAND_OVER || fetched >= FETCHED || isHeard(title)) return;
+    if (!ready) fetched += 1;
+    steps.push(() => ready ?? load());
+  };
+  work.stories.forEach((story, index) => add(story.title, workTrack(work, index), async () => passageTrack(work, index, await loadPassage(work.id, index))));
+  for (const run of work.rough ?? []) add(run.title, undefined, async () => roughTrack(work, run, await loadRoughPassage(work.id, run.from, run.to)));
+  return (await Promise.all(steps.map((step) => step()))).filter((track): track is Track => track !== undefined);
+}
+
 /** The stories of a work from the first one not heard, as tracks. */
 export async function workTracks(id: string, heard: readonly string[]): Promise<Track[]> {
   const work = await loadWork(id);
   const known = new Set(heard);
+  if (work.status === "original" || work.stories.length === 0) return ownTracks(work, known);
   const from = Math.max(0, firstUnheard(work, known));
   const tracks: Track[] = [];
   for (let index = from; index < work.stories.length && tracks.length < HAND_OVER; index += 1) {

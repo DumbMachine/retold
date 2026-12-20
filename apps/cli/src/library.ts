@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promise
 import path from "node:path";
 
 import { askOnce, lastModel, modelStatus, modelTrouble } from "./agent.ts";
+import { readRetelling, saveRetelling, type Retelling } from "./retelling.ts";
 import { visualsKey, warmVisuals } from "./visuals.ts";
 import { extractArticle, plainArticle } from "./article.ts";
 import { afterBands, readBook } from "./bands.ts";
@@ -94,10 +95,11 @@ export interface WorkOverview {
   readonly ideas: readonly { readonly name: string; readonly what: string }[];
 }
 
-export type WorkStatus = "reading" | "cutting" | "writing" | "ready" | "paused" | "error";
+/** original: its text is here and plays in its own words, and the model is not asked for anything until the reader says so. */
+export type WorkStatus = "reading" | "original" | "cutting" | "writing" | "ready" | "paused" | "error";
 
 export interface WorkProgress {
-  readonly stage: "reading" | "cutting" | "writing" | "done" | "paused" | "error";
+  readonly stage: "reading" | "original" | "cutting" | "writing" | "done" | "paused" | "error";
   readonly done: number;
   readonly total: number;
   /** How far along the whole job is, from 0 to 1. It never goes back. */
@@ -134,6 +136,8 @@ export interface Work {
   readonly chars: number;
   /** The next unit still to be cut into stories, or null when the whole text has been cut. */
   readonly cutTo: number | null;
+  /** The reader asked for this one to be retold. */
+  readonly chosen?: boolean;
   /** An agent outside the program is cutting and telling this one, so the program asks no model for it. */
   readonly byAgent?: boolean;
   readonly stories: readonly WorkStory[];
@@ -179,6 +183,8 @@ const PACE = { cut: 900, write: 40_000 };
 const CHARS_PER_SECOND = 15.2;
 const WORDS_PER_SECOND = 2.6;
 const ROUGH_UNITS = 6;
+/** How much text a story has come to hold, for the estimate of a work not cut yet. */
+const STORY_CHARS = 4_300;
 /** The rule the lines to remember and the questions are written under. */
 const STUDY_V = 2;
 const STUDY_TELLING = 1_700;
@@ -623,12 +629,13 @@ export function stagesOf(work: Work): NonNullable<WorkProgress["stages"]> {
   const told = cut && stories > 0 && written === stories;
   const groups = studyGroups(work);
   const asked = groups.filter((group) => ((group.part < 0 ? work.studied : work.parts?.[group.part]?.studied) ?? 0) >= STUDY_V).length;
+  const resting = work.status === "original";
   const state = (done: boolean, doing: boolean) => (done ? ("done" as const) : doing ? ("doing" as const) : ("todo" as const));
   const share = work.units > 0 && work.cutTo !== null ? Math.round((work.cutTo / work.units) * 100) : 0;
   return [
     { name: read ? readingStep(work).done : readingStep(work).doing, state: state(read, !read && work.status !== "error") },
-    { name: cut || !read ? "Finding the stories" : `Finding the stories ${share}%`, state: state(cut, read) },
-    { name: !read || stories === 0 || told ? "Retelling" : `Retelling ${written} of ${stories}`, state: state(told, read && stories > 0) },
+    { name: cut || !read ? "Finding the stories" : `Finding the stories ${share}%`, state: state(cut, read && !resting) },
+    { name: !read || stories === 0 || told ? "Retelling" : `Retelling ${written} of ${stories}`, state: state(told, read && stories > 0 && !resting) },
     ...(groups.length > 0 || !cut ? [{ name: groups.length > 1 && told && asked < groups.length ? `Questions ${asked} of ${groups.length}` : "Questions", state: state(cut && groups.length > 0 && asked === groups.length, told) }] : []),
   ];
 }
@@ -660,6 +667,8 @@ function progressBare(work: Work, now: number, model: { readonly state: string }
       const slow = now - (readingSince.get(work.id) ?? work.addedAt) >= SLOW_MS;
       return { stage: "reading", done: 0, total: 0, fraction: 0.01, ...(slow ? { slow } : {}), detail: slow ? `${doing}. This is taking longer than usual.` : doing };
     }
+    case "original":
+      return { stage: "original", done: written, total: stories, fraction: 1, detail: stories === 0 ? `${readingStep(work).done}. It plays in its original words` : `${written} of ${stories} stories retold. The rest plays in its original words` };
     case "ready":
       return { stage: "done", done: stories, total: stories, fraction: 1, detail: `${stories} ${stories === 1 ? "story" : "stories"}` };
     case "error":
@@ -735,6 +744,27 @@ export function roughOf(work: Pick<Work, "cutTo" | "units">, units: readonly str
   return rough;
 }
 
+/**
+ * What retelling the rest of a work would ask of the model: how many calls, and how many tokens in and out. Worked out
+ * from the length of the text and how works of every size have really been cut, so it is a guess and is shown as one.
+ * Visuals, thinking and second tries come on top.
+ */
+export function retellEstimate(work: Pick<Work, "stories" | "chars" | "cutTo" | "units" | "outlined">): { readonly calls: number; readonly tokens: number } {
+  const left = work.cutTo === null || work.units === 0 ? 0 : work.chars * (1 - work.cutTo / work.units);
+  const untold = work.stories.filter((story) => story.spoken === undefined);
+  const fresh = left > 0 ? Math.max(1, Math.round(left / STORY_CHARS)) : 0;
+  const tell = untold.length + fresh;
+  const all = work.stories.length + fresh;
+  const windows = Math.ceil(left / WINDOW_CHARS);
+  const outline = all >= OVERVIEW_MIN && !work.outlined ? 1 : 0;
+  const study = Math.ceil(tell / 7);
+  const passages = left + untold.reduce((sum, story) => sum + story.chars, 0);
+  // Every text is read to be cut and again to be told. The rest is the instructions, the tellings and the questions.
+  const tokens = (left + passages) / 4 + windows * 600 + fresh * 70 + tell * (900 + 570) + outline * all * 155 + study * (350 + 450) + tell * 430;
+  const digits = tokens >= 100_000 ? 10_000 : 1_000;
+  return { calls: windows + tell + outline + study, tokens: Math.max(digits, Math.round(tokens / digits) * digits) };
+}
+
 /** A work without the text of its stories, for the list. */
 export function summaryOf(work: Work, now = Date.now()): Record<string, unknown> {
   const written = work.stories.filter((story) => story.spoken !== undefined);
@@ -748,6 +778,9 @@ export function summaryOf(work: Work, now = Date.now()): Record<string, unknown>
     status: work.status,
     ...(work.error ? { error: work.error } : {}),
     ...(work.status === "paused" && work.retryAt ? { retryAt: work.retryAt } : {}),
+    ...(work.status === "original" ? { retell: retellEstimate(work) } : {}),
+    // The text not in stories yet, in runs that play as they are (roughOf).
+    passages: work.cutTo === null ? 0 : Math.ceil((work.units - work.cutTo) / ROUGH_UNITS),
     cut: work.units > 0 ? (work.cutTo === null ? 1 : work.cutTo / work.units) : 0,
     stories: work.stories.length,
     written: written.length,
@@ -1037,6 +1070,8 @@ export async function removeWork(id: string, root = agentDirectory()): Promise<W
 }
 
 const working = new Set<string>();
+/** Works asked for again while their last run was ending. */
+const rerun = new Set<string>();
 /** The calls timed for each work in this run of the program. */
 const timings = new Map<string, { cut: number[]; write: number[] }>();
 /** Where each work's listener last was. */
@@ -1333,6 +1368,7 @@ function startReading(id: string, root: string): void {
       }
       if (removed.has(id)) return;
       await writeJson(unitsPath(root, id), units);
+      const mode = await readRetelling(root);
       const next = await change(id, root, (now) => ({
         ...now,
         // The file's own title when it has a real one, else a heading at the top of a plain text, else its name.
@@ -1340,13 +1376,13 @@ function startReading(id: string, root: string): void {
         ...(found.author ? { author: found.author.slice(0, 120) } : {}),
         // A long document is a book whatever it was saved as.
         kind: kind === "file" || kind === "book" ? (chars >= 60_000 ? "book" : "file") : kind,
-        status: "cutting",
+        status: mode === "all" || (mode === "chosen" && now.chosen) ? "cutting" : "original",
         units: units.length,
         chars,
         cutTo: 0,
       }));
       await dropSource(id, root);
-      if (next) startWork(id, root);
+      if (next?.status === "cutting") startWork(id, root);
     } catch (error: unknown) {
       const message = error instanceof LibraryRequestError ? error.message : "This could not be read.";
       // A page is fetched afresh by the next try. A file exists nowhere else, so it stays for it.
@@ -1443,7 +1479,7 @@ export async function resumeLibrary(root = agentDirectory()): Promise<void> {
     if (work.pauses) await change(work.id, root, (now) => ({ ...now, pauses: 0 }));
     if (work.status === "reading") startReading(work.id, root);
     // An error on a work whose text was read came from the model, and the model may be back.
-    else if (work.status !== "ready" && work.units > 0 && (work.cutTo !== null || work.stories.length > 0)) startWork(work.id, root);
+    else if (work.status !== "ready" && work.status !== "original" && work.units > 0 && (work.cutTo !== null || work.stories.length > 0)) startWork(work.id, root);
     // A finished work may still be owed its questions.
     else if (work.status === "ready" && nextStudy(work)) startWork(work.id, root);
   }
@@ -1460,6 +1496,8 @@ export async function resumeWork(id: string, root = agentDirectory()): Promise<W
     startReading(id, root);
     return next ?? work;
   }
+  // Nothing is being waited for: it plays in its original words until Retell is pressed.
+  else if (work.status !== "ready" && !(await mayRetell(work, root))) return (await rest(id, root)) ?? work;
   else if (work.status !== "ready") {
     const next = await change(id, root, (now) => ({ ...withoutPause(now), status: now.cutTo === null ? "writing" : "cutting", pauses: 0 }));
     startWork(id, root);
@@ -1468,10 +1506,73 @@ export async function resumeWork(id: string, root = agentDirectory()): Promise<W
   return work;
 }
 
+/** Whether the model may be asked anything about a work. Read before every call, so a change in Settings holds at once. */
+async function mayRetell(work: Work, root: string): Promise<boolean> {
+  if (work.status === "original") return false;
+  const mode = await readRetelling(root);
+  return mode === "all" || (mode === "chosen" && work.chosen === true);
+}
+
+/** Leave a work as it is: what was retold stays, and the rest plays in its original words. */
+async function rest(id: string, root: string): Promise<Work | undefined> {
+  const mode = await readRetelling(root);
+  return change(id, root, (now) => {
+    // Retell was pressed while this was on its way.
+    if (mode === "all" || (mode === "chosen" && now.chosen)) return undefined;
+    clearTimeout(timers.get(id));
+    timers.delete(id);
+    if (now.byAgent || now.units === 0 || now.status === "ready" || now.status === "reading" || now.status === "original") return undefined;
+    const whole = now.cutTo === null && now.stories.every((story) => story.spoken !== undefined);
+    return { ...withoutPause(now), status: whole ? "ready" : "original", pauses: 0 };
+  });
+}
+
+/** Settings' choice, and what it stops: every work under way that it no longer covers rests where it is. */
+export async function setRetelling(mode: Retelling, root = agentDirectory()): Promise<{ readonly mode: Retelling; readonly stopped: number }> {
+  await saveRetelling(mode, root);
+  let stopped = 0;
+  for (const work of await listWorks(root)) {
+    if (work.byAgent || (work.status !== "cutting" && work.status !== "writing" && work.status !== "paused") || (await mayRetell(work, root))) continue;
+    await rest(work.id, root);
+    stopped += 1;
+  }
+  return { mode, stopped };
+}
+
+/** The reader asked for this one to be retold: from the start, or from where it was left. */
+export async function retellWork(id: string, root = agentDirectory()): Promise<Work> {
+  const work = await readWork(id, root);
+  if (!work) throw new LibraryRequestError("That is not in your library", 404);
+  if ((await readRetelling(root)) === "none") throw new LibraryRequestError("Retelling is off in Settings. Turn it on there first.", 409);
+  if (work.status === "ready" || work.byAgent) return work;
+  if (work.status === "error" && work.units === 0) throw new LibraryRequestError("Its text could not be read, so there is nothing to retell yet.", 409);
+  // One still being read is retold as soon as its text is here.
+  const next = await change(id, root, (now) => (now.units === 0 ? { ...now, chosen: true } : { ...withoutPause(now), chosen: true, status: now.cutTo === null ? "writing" : "cutting", pauses: 0 }));
+  if (next && next.units > 0) {
+    // A run that is just ending has already decided to stop, so it is told to look again.
+    if (working.has(id)) rerun.add(id);
+    startWork(id, root);
+  }
+  return next ?? work;
+}
+
+/** The whole of an article, a video or a short document as one post for the daily issue. */
+export async function issuePost(id: string, root = agentDirectory()): Promise<{ readonly title: string; readonly feed: string; readonly feedName: string; readonly url?: string; readonly text: string; readonly whole: true }> {
+  const work = await readWork(id, root);
+  if (!work) throw new LibraryRequestError("That is not in your library", 404);
+  if (work.kind === "book") throw new LibraryRequestError("A book is too long for one story of the issue. Retell it instead.");
+  if (work.units === 0) throw new LibraryRequestError(work.status === "error" ? "Its text could not be read, so it cannot join the issue." : "Its text is still being read. Try again in a moment.", 409);
+  const url = /^https?:\/\//i.test(work.origin) ? work.origin : undefined;
+  const site = url ? new URL(url).hostname.replace(/^(?:www|m)\./, "") : "Your library";
+  return { title: work.title, feed: "", feedName: work.author || site, ...(url ? { url } : {}), text: (await readUnits(id, root)).join("\n\n"), whole: true };
+}
+
 /** The listener is about to hear this story, so it and the few after it are written next. */
 export async function wantStory(id: string, index: number, root = agentDirectory()): Promise<Work> {
   const work = await readWork(id, root);
   if (!work?.stories[index]) throw new LibraryRequestError("That story is not there", 404);
+  // Playing something is not asking for it to be retold.
+  if (!(await mayRetell(work, root))) return work;
   const ahead = Array.from({ length: WANT_AHEAD }, (_, step) => index + step).filter((at) => at < work.stories.length);
   wanted.set(id, [...ahead, ...(wanted.get(id) ?? []).filter((at) => !ahead.includes(at))].slice(0, 12));
   listening.set(id, index);
@@ -1551,6 +1652,7 @@ export function startWork(id: string, root = agentDirectory()): void {
       studying.delete(id);
       shown.delete(id);
     }
+    if (rerun.delete(id) && again === undefined && !removed.has(id)) startWork(id, root);
     if (again !== undefined && !removed.has(id)) {
       const timer = setTimeout(() => startWork(id, root), Math.max(1_000, again));
       timer.unref();
@@ -1582,7 +1684,11 @@ const NARRATOR = "You tell what is in books, articles and talks aloud, for the e
 /** One model call's worth of work. Answers whether there is more to do. */
 async function stepWork(id: string, root: string): Promise<boolean> {
   let work = await readWork(id, root);
-  if (!work || removed.has(id) || work.byAgent || work.status === "ready" || work.status === "reading" || work.units === 0) return false;
+  if (!work || removed.has(id) || work.byAgent || work.status === "ready" || work.status === "reading" || work.status === "original" || work.units === 0) return false;
+  if (!(await mayRetell(work, root))) {
+    await rest(id, root);
+    return false;
+  }
   if (work.status === "paused" || work.status === "error") {
     work = (await change(id, root, (now) => ({ ...withoutPause(now), status: now.cutTo === null ? "writing" : "cutting" }))) ?? work;
   }
@@ -1661,7 +1767,7 @@ const studyTries = new Map<string, number>();
 /** One group's questions, for a work that can already be heard in full. Answers whether another group is waiting. */
 async function stepStudy(id: string, root: string): Promise<boolean> {
   const work = await readWork(id, root);
-  if (!work || removed.has(id) || work.status !== "ready") return false;
+  if (!work || removed.has(id) || work.status !== "ready" || !(await mayRetell(work, root))) return false;
   const group = nextStudy(work);
   if (!group) return false;
   studying.add(id);

@@ -20,7 +20,7 @@ import { trackCover, usePlaybackClock, usePlayer, type Track } from "@/player/pl
 import { loadFeeds, type FeedSummary } from "@/reader";
 import { RootActions } from "@/root-actions";
 import { go, navigate } from "@/router";
-import { heardInWork, newPosts, postTrack, resumeWork, workTracks } from "@/shelf";
+import { heardInWork, newPosts, piecesOf, postTrack, resumeWork, workTracks } from "@/shelf";
 import { heardKey, readCleared, readHeard, subscribeHeard } from "@/triage";
 import { agoOf, Cover, InlineNotice, ModelNotice, PlayButton, ProgressBar, ShelfRow, spanOf, TopBar, TrackRow, TrackRowSkeleton, trackActions, useModel, type CoverProps, type PlayState } from "@/ui";
 import { modelSentence } from "@/ui/model-notice";
@@ -93,7 +93,7 @@ export function HomePage() {
   const known = new Set(heard);
   const was = opened.track;
   const playingWork = was?.feedId.startsWith("lib:") ? was.feedId.slice(4) : was?.feedId.startsWith("libtext:") ? was.feedId.slice(8) : null;
-  const partway = (works ?? []).filter((work) => work.id !== playingWork && work.stories > 0 && heardInWork(opened.heard, work.id) > 0 && heardInWork(opened.heard, work.id) < work.stories);
+  const partway = (works ?? []).filter((work) => work.id !== playingWork && (work.status === "original" ? piecesOf(work) : work.stories) > 0 && heardInWork(opened.heard, work.id) > 0 && heardInWork(opened.heard, work.id) < (work.status === "original" ? piecesOf(work) : work.stories));
   const preparing = (works ?? []).filter(isPreparing);
   const failed = (works ?? []).filter((work) => work.status === "error");
   const posts = newPosts(feeds ?? [], cleared, heard, 8);
@@ -104,6 +104,12 @@ export function HomePage() {
   function placeFor(work: WorkSummary): { readonly text: string; readonly share: number } {
     const full = details.get(work.id);
     const place = full ? bookPlace(full, heard, { playing: track }) : null;
+    // One that plays in its original words is counted in passages, with any stories retold before it was left.
+    if (work.status === "original" && (work.passages ?? 0) > 0) {
+      const total = piecesOf(work);
+      const past = Math.min(heardInWork(heard, work.id), total);
+      return { text: `${work.stories > 0 ? "Piece" : "Passage"} ${Math.min(past + 1, total)} of ${total} · original words`, share: past / total };
+    }
     if (place) return { text: place.text, share: place.share };
     const done = Math.min(heardInWork(heard, work.id), work.stories);
     return { text: `Story ${Math.min(done + 1, work.stories)} of ${work.stories}`, share: work.stories > 0 ? done / work.stories : 0 };

@@ -13,15 +13,16 @@ import { aheadProgress, pauseAhead, recordAhead } from "./ahead.ts";
 import { addPicked, addWrittenStory, changeStory, findStory, listBands, moveEdges } from "./bands.ts";
 import { listPublications, openPublication, savePublication } from "./discover.ts";
 import { engineStatus } from "./engine.ts";
-import { feedSettingsView, listFeedSources, readPost, saveFeedSettings } from "./feeds.ts";
+import { agentDirectory, feedSettingsView, listFeedSources, readPost, saveFeedSettings } from "./feeds.ts";
 import { fileFollowed, followAddress, importOpml, toOpml } from "./follow.ts";
 import { dropCover, ensureCover, leftOut, listIssues } from "./issue.ts";
-import { addFile, detailOf, editStory, readPassage, readPassageRange, readUnits, readWork, renameWork, resumeWork, summaryOf, wantStory, writeStories } from "./library.ts";
+import { addFile, detailOf, editStory, issuePost, readPassage, readPassageRange, readUnits, readWork, renameWork, resumeWork, retellEstimate, retellWork, setRetelling, summaryOf, wantStory, writeStories } from "./library.ts";
 import { readList, secondsOf, updateList } from "./lists.ts";
 import { attempt, defined, ok } from "./mcp-result.ts";
 import { dropAlgorithm, listAlgorithms, listPlaylists, readPlaylist } from "./playlists.ts";
 import { forgetDevice, newCode, phoneView, setPhone } from "./phone.ts";
 import { askPage } from "./remote.ts";
+import { readRetelling, RETELLING } from "./retelling.ts";
 import { warmVoice } from "./speak.ts";
 import { resolveVoice, speechLibrary, updateSpeechSettings } from "./speech.ts";
 import { forgetVisuals, requestVisuals } from "./visuals.ts";
@@ -239,9 +240,16 @@ export function registerControlTools(server: McpServer, options: { readonly loca
 
   server.registerTool(
     "add_to_issue",
-    { title: "Add a post to today's issue", description: "Have one followed feed's post told in today's issue, by feed id and the index from read_feed.", inputSchema: z.object({ feed: id, index: z.number().int().nonnegative() }) },
+    { title: "Add to today's issue", description: "Have something told as one short story in today's issue: a followed feed's post, by feed id and the index from read_feed, or an article or video of the library, by work id. A book is too long for it.", inputSchema: z.object({ feed: id.optional(), index: z.number().int().nonnegative().optional(), work: id.optional() }) },
     async (args) =>
       attempt(async () => {
+        if (args.work) {
+          const piece = await issuePost(args.work);
+          const added = await addPicked(piece);
+          await freshCover();
+          return ok({ title: piece.title, ...added });
+        }
+        if (!args.feed || args.index === undefined) throw new Error("Pass a feed and an index, or a work");
         const post = await readPost(args.feed, args.index);
         if (!post) throw new Error("Unknown post");
         const added = await addPicked({
@@ -290,7 +298,7 @@ export function registerControlTools(server: McpServer, options: { readonly loca
     "add_text",
     {
       title: "Add text to the library",
-      description: "Bring text you have into the library: notes, a transcript, something you wrote or researched. It is cut into stories and told like a book or an article. To play text exactly as written, make a playlist piece instead.",
+      description: "Bring text you have into the library: notes, a transcript, something you wrote or researched. It plays in its own words, or is retold like a book or an article when the reader's settings or retell_work ask for that. To play text exactly as written, make a playlist piece instead.",
       inputSchema: z.object({ title, text: z.string().trim().min(1).max(2_000_000) }),
     },
     async (args) =>
@@ -403,6 +411,34 @@ export function registerControlTools(server: McpServer, options: { readonly loca
         const work = args.story === undefined ? await resumeWork(args.id) : await wantStory(args.id, args.story - 1);
         return ok({ work: summaryOf(work) });
       }),
+  );
+
+  server.registerTool(
+    "retell_work",
+    {
+      title: "Retell a work",
+      description:
+        "Have something in the library cut into short stories and retold for the ear by the app's model, from the start or from where it was left. It costs a call for every story, hundreds for a book: without confirm it only says about how many calls and tokens it would take. Tell the reader that and pass confirm only when they asked for this one to be retold. What is not retold plays in its original words.",
+      inputSchema: z.object({ id, confirm: z.boolean().optional() }),
+    },
+    async (args) =>
+      attempt(async () => {
+        const work = await readWork(args.id);
+        if (!work) throw new Error("That is not in your library");
+        if (!args.confirm) return ok({ title: work.title, status: work.status, started: false, estimate: retellEstimate(work) });
+        return ok({ started: true, work: summaryOf(await retellWork(args.id)) });
+      }),
+  );
+
+  server.registerTool(
+    "retelling_settings",
+    {
+      title: "What to retell",
+      description:
+        "Read what in the library is retold, and change it when mode is passed. all: everything added from now on is retold by itself. chosen: only what the reader presses Retell on. none: nothing. A change stops any work under way that it no longer covers; what was retold stays. The daily issue is not affected. Change it only when the reader asks.",
+      inputSchema: z.object({ mode: z.enum(RETELLING).optional() }),
+    },
+    async (args) => attempt(async () => ok(args.mode ? { ...(await setRetelling(args.mode)) } : { mode: await readRetelling(agentDirectory()) })),
   );
 
   server.registerTool(

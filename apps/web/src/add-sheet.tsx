@@ -59,7 +59,7 @@ export async function importExport(file: File): Promise<string> {
   if (!response.ok || !body) throw new Error(body?.error ?? "That file could not be imported.");
   const parts = [body.added ? `Added ${body.added} ${body.added === 1 ? "link" : "links"} to your library` : "Nothing new to add"];
   if (body.already) parts.push(`${body.already} were already here`);
-  if (body.left) parts.push(`${body.left} more were left out, since each one is retold; import again for the next ${Math.min(25, body.left)}`);
+  if (body.left) parts.push(`${body.left} more were left out, so your library is not filled at once; import again for the next ${Math.min(25, body.left)}`);
   return `${parts.join(". ")}.`;
 }
 const FILE_LIMIT = 80_000_000;
