@@ -395,7 +395,7 @@ export function registerControlTools(server: McpServer, options: { readonly loca
     "prepare_work",
     {
       title: "Carry on preparing a work",
-      description: "Try a paused work again now. Pass story to have that story and the next few written first.",
+      description: "Try a paused work again now, or one whose page, file or transcript could not be read. Pass story to have that story and the next few written first.",
       inputSchema: z.object({ id, story: number.optional() }),
     },
     async (args) =>

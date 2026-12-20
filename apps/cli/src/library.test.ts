@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { addFile, cutPrompt, kindOf, nextStory, outlinePrompt, parseCut, parseOverview, parseParts, passageOf, plainCut, progressOf, readPassageRange, readWork, renameWork, resumeWork, retellPrompt, roughOf, saneTitle, seams, splitTelling, summaryOf, titleFromName, headingIn, lengthsOf, detailOf, median, nextStudy, parseStudy, stagesOf, steadyLeft, studyGroups, studyPrompt, unitsFrom, windowEnd, wantStory, youtubeId, type Work, postText, sameAddressKey } from "./library.ts";
+import { addFile, cutPrompt, kindOf, nextStory, outlinePrompt, parseCut, parseOverview, parseParts, passageOf, plainCut, progressOf, readPassageRange, readWork, renameWork, resumeWork, retellPrompt, roughOf, saneTitle, seams, splitTelling, summaryOf, titleFromName, headingIn, lengthsOf, detailOf, median, nextStudy, parseStudy, stagesOf, steadyLeft, studyGroups, studyPrompt, unitsFrom, windowEnd, wantStory, youtubeId, type Work, postText, sameAddressKey, readingStep, videoPageTitle } from "./library.ts";
 
 const sentence = "The quick brown fox jumps over the lazy dog and then rests for a while under the old oak tree. ";
 
@@ -218,7 +218,7 @@ test("progress is one number that only goes up, with a plain sentence", () => {
   const away = progressOf(workWith({ cutTo: 0 }), 0, { state: "limited" });
   assert.equal(away.secondsLeft, undefined);
   assert.equal(away.waiting, true);
-  assert.equal(away.detail, "Waiting for the model. Finding the stories: 0% of the text read, 0 stories found. It can be heard now in its original words.");
+  assert.equal(away.detail, "Waiting for the model. File read. Finding the stories in it. It can be heard now in its original words.");
   const summary = summaryOf(workWith({ status: "writing", cutTo: null, stories: stories(142, 90), parts: [{ title: "A", about: "", first: 0, last: 141 }] }));
   assert.equal(summary.stories, 142);
   assert.equal(summary.written, 90);
@@ -476,9 +476,59 @@ test("the time left counts down, and the stages are named in order", () => {
   // Three stories to tell and one set of questions, at the middle call's pace.
   const later = progressOf({ ...running, id: "w-later" }, 0, ok, { cut: [20_000], write: [30_000, 50_000, 40_000] });
   assert.equal(later.secondsLeft, 160);
-  assert.deepEqual(stagesOf(running).map((stage) => [stage.name, stage.state]), [["Reading the file", "done"], ["Finding the stories", "done"], ["Retelling 1 of 4", "doing"], ["Questions", "todo"]]);
+  assert.deepEqual(stagesOf(running).map((stage) => [stage.name, stage.state]), [["File read", "done"], ["Finding the stories", "done"], ["Retelling 1 of 4", "doing"], ["Questions", "todo"]]);
   assert.deepEqual(stagesOf(workWith({ status: "cutting", cutTo: 200 })).map((stage) => stage.state), ["done", "doing", "todo", "todo"]);
   assert.equal(stagesOf(workWith({ status: "cutting", cutTo: 200 }))[1]?.name, "Finding the stories 25%");
+});
+
+test("getting the text is named by what it is, and says when it is slow", () => {
+  const video = workWith({ id: "w-video", kind: "video", origin: "https://youtu.be/dQw4w9WgXcQ", status: "reading", units: 0 });
+  assert.equal(progressOf(video, 1_000).detail, "Getting the transcript");
+  assert.equal(progressOf(video, 1_000).slow, undefined);
+  assert.equal(progressOf(video, 20_000).detail, "Getting the transcript. This is taking longer than usual.");
+  assert.equal(progressOf(video, 20_000).slow, true);
+  assert.deepEqual(stagesOf(video)[0], { name: "Getting the transcript", state: "doing" });
+  const read = { ...video, status: "cutting" as const, units: 40 };
+  assert.deepEqual(stagesOf(read)[0], { name: "Transcript ready", state: "done" });
+  assert.equal(progressOf(read, 0, { state: "ok" }).detail, "Transcript ready. Finding the stories in it");
+  assert.equal(readingStep({ kind: "article", origin: "https://a.example/p" }).doing, "Getting the page");
+  assert.equal(readingStep({ kind: "file", origin: "notes.txt" }).doing, "Reading the file");
+  assert.equal(readingStep({ kind: "file", origin: "https://a.example/p" }).doing, "Reading the text");
+});
+
+test("a video is named by its page's title, without the site's name", () => {
+  assert.equal(videoPageTitle("(3) How bridges stand - YouTube"), "How bridges stand");
+  assert.equal(videoPageTitle("YouTube"), "");
+  assert.equal(videoPageTitle(""), "");
+});
+
+test("something that could not be read is read again on a second try", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "hello-library-"));
+  try {
+    const added = await addFile("note.txt", Buffer.from("Too short."), root);
+    const failed = await settled(added.id, root, (work) => work.status === "error");
+    assert.equal(failed.error, "That file has no text in it.");
+    // The file is still there for the next try, which finds more in it this time.
+    await writeFile(path.join(root, "library", added.id, "source.txt"), sentence.repeat(20));
+    const again = await resumeWork(added.id, root);
+    assert.equal(again.status, "reading");
+    assert.equal(again.error, undefined);
+    const read = await settled(added.id, root, (work) => work.status === "cutting");
+    assert.ok(read.units > 0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("two things added at once under one name are two works", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "hello-library-"));
+  try {
+    const [one, two] = await Promise.all([addFile("note.txt", Buffer.from(sentence), root), addFile("note.txt", Buffer.from(sentence), root)]);
+    assert.notEqual(one.id, two.id);
+    await Promise.all([one, two].map((work) => settled(work.id, root, (now) => now.status !== "reading")));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("an address saved again is known however it is written", () => {

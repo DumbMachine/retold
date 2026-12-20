@@ -7,7 +7,9 @@ otherwise) and to nothing else.
 What it does:
 
 - **The toolbar button** saves the page at once, as the browser shows it (so a paywalled or signed-in page comes
-  through), and the popup says so: Open in Retold, or Undo. A page already saved is not saved twice.
+  through), and the popup says so: Open in Retold, or Undo. A page already saved is not saved twice. While it is open
+  the popup follows the fetching of the text: "Getting the transcript…", "Transcript ready", or why it could not be
+  read, with Try again.
 - **⌥R on a Mac, Alt+R elsewhere** saves without opening anything; a small note in Retold's colours appears on the
   page with Open. Change the key in the browser's extension shortcuts.
 - **Right-click** saves the page, a link, or the selected passage.
@@ -34,4 +36,5 @@ published.
 
 It asks `GET /api/clipper/hello` once for a token. The app gives it only to a request from an extension (no
 Origin, or an extension's own) on a loopback address, so a web page in the same browser cannot get it. Every
-`POST /api/clip` carries the token in `x-retold-token`. See `apps/cli/src/clipper.ts`.
+`POST /api/clip` carries the token in `x-retold-token`, and so does `GET /api/clip/{id}`, which says how far getting
+the text of something saved has got. See `apps/cli/src/clipper.ts`.

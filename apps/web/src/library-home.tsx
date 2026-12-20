@@ -44,7 +44,7 @@ export function preparingLine(work: WorkSummary): { readonly label: string; read
     return { label: `${progress.detail}${ready}`, value: progress.fraction };
   }
   const left = progress?.secondsLeft !== undefined && progress.secondsLeft > 0 ? ` · ready in about ${spanOf(progress.secondsLeft)}` : "";
-  if (work.status === "reading" || progress?.stage === "reading") return { label: "Reading the file" };
+  if (work.status === "reading" || progress?.stage === "reading") return { label: progress?.detail ?? "Reading it" };
   if (work.stories === 0) return { label: `Finding the stories in it${left}`, ...(progress ? { value: progress.fraction } : {}) };
   const ready = work.written >= work.stories ? `All ${work.stories} stories retold` : `${work.written} of ${work.stories} stories retold`;
   return { label: `${ready}${left}`, ...(progress ? { value: progress.fraction } : {}) };
@@ -292,7 +292,7 @@ export function LibraryHome({ onLibrary }: { readonly onLibrary: () => void }) {
             actions={[
               { label: "Play", icon: Play, disabled: work.stories === 0, onSelect: () => play(() => workTracks(work.id, readHeard()), "play", work.title, `/library/${work.id}`) },
               ...whole(() => workTracks(work.id, readHeard()), work.title, work.stories === 0),
-              ...(paused
+              ...(paused || failed
                 ? ([
                     {
                       label: "Try again now",
@@ -524,7 +524,7 @@ function sentence(text: string): string {
 }
 
 /** A failure in plain words: anything in brackets or with an underscore is the program talking to itself. */
-function plain(error: string | undefined): string | undefined {
+export function plain(error: string | undefined): string | undefined {
   const text = error?.replace(/\s*\(.*?\)\s*/g, " ").trim();
   return text && !/_/.test(text) ? text : undefined;
 }

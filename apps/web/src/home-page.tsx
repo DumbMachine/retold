@@ -1,6 +1,6 @@
 /**
  * Home: what to listen to now. In order, each part absent when it has nothing to show:
- * what was playing and what is half heard, today's issue, what is still being prepared,
+ * what was playing and what is half heard, today's issue, what is still being prepared and what could not be,
  * the newest posts from the feeds, and the library as a row of covers.
  * With nothing followed and nothing added, it says what the app is and offers the three ways in.
  */
@@ -14,7 +14,7 @@ import { EDITOR_DRAFT_KEY } from "@/components/chat/composer";
 import { useFeedHome } from "@/feed-cover";
 import { issueTracks, useIssue, type Issue } from "@/issue";
 import { bookPlace, loadLibrary, useWorks, type WorkSummary } from "@/library";
-import { isPreparing, preparingLine, WORK_COVER } from "@/library-home";
+import { isPreparing, plain, preparingLine, WORK_COVER } from "@/library-home";
 import { loadLists, type ListSummary } from "@/lists";
 import { trackCover, usePlaybackClock, usePlayer, type Track } from "@/player/player";
 import { loadFeeds, type FeedSummary } from "@/reader";
@@ -81,6 +81,13 @@ export function HomePage() {
       });
   }
 
+  function tryAgain(work: WorkSummary): void {
+    setProblem(null);
+    resumeWork(work.id)
+      .then((next) => setWorks((current) => (current && next ? current.map((item) => (item.id === next.id ? next : item)) : current)))
+      .catch(() => setProblem(`${work.title} could not be started again. Check that the app is still running.`));
+  }
+
   const loading = feeds === null || works === null || lists === null;
   const track = player.track;
   const known = new Set(heard);
@@ -88,6 +95,7 @@ export function HomePage() {
   const playingWork = was?.feedId.startsWith("lib:") ? was.feedId.slice(4) : was?.feedId.startsWith("libtext:") ? was.feedId.slice(8) : null;
   const partway = (works ?? []).filter((work) => work.id !== playingWork && work.stories > 0 && heardInWork(opened.heard, work.id) > 0 && heardInWork(opened.heard, work.id) < work.stories);
   const preparing = (works ?? []).filter(isPreparing);
+  const failed = (works ?? []).filter((work) => work.status === "error");
   const posts = newPosts(feeds ?? [], cleared, heard, 8);
   const firstRun = !loading && (feeds ?? []).length === 0 && (works ?? []).length === 0 && (lists ?? []).length === 0 && !track;
   const paused = preparing.filter((work) => work.status === "paused");
@@ -163,7 +171,8 @@ export function HomePage() {
                 {preparing.map((work) => {
                   const line = preparingLine(work);
                   const waiting = work.status === "paused";
-                  const ready = work.stories > 0 ? `${work.written} of ${work.stories} stories retold` : "Not started yet";
+                  const text = work.progress?.stages?.[0];
+                  const ready = work.stories > 0 ? `${work.written} of ${work.stories} stories retold` : text?.state === "done" ? text.name : "Not started yet";
                   return (
                     <ShelfRow
                       key={work.id}
@@ -176,6 +185,27 @@ export function HomePage() {
                     />
                   );
                 })}
+              </div>
+            </Block>
+          ) : null}
+
+          {failed.length > 0 ? (
+            <Block title="Could not be prepared">
+              <div className="flex flex-col px-2 md:px-4">
+                {failed.map((work) => (
+                  <ShelfRow
+                    key={work.id}
+                    href={`/library/${work.id}`}
+                    cover={{ title: work.title, kind: WORK_COVER[work.kind] }}
+                    title={work.title}
+                    meta={<span className="text-destructive">{plain(work.error) ?? "This could not be read."}</span>}
+                    trailing={
+                      <button type="button" className="btn btn-line lip-sm mr-2 mb-[3px] h-9 shrink-0 px-3.5 text-xs" aria-label={`Try ${work.title} again`} onClick={() => tryAgain(work)}>
+                        Try again
+                      </button>
+                    }
+                  />
+                ))}
               </div>
             </Block>
           ) : null}

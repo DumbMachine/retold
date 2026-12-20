@@ -1,13 +1,13 @@
 /**
  * The popup. Pressing the toolbar button saves the page at once, as Pocket and Readwise do; the popup says how it
- * went and offers what comes next: open it in Retold, undo, save only the selection, or follow the site.
+ * went, follows the fetching of its text while it is open, and offers what comes next: open it in Retold, undo, save only the selection, or follow the site.
  * When Retold is not open on this computer it says so, with Try again, and the port can be changed at its foot.
  */
 import { ArrowUpRight, Check, Loader2, Quote, Rss, Settings, TriangleAlert, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { browser, type Browser } from "wxt/browser";
 
-import { CannotSave, followable, look, NotRunning, openInRetold, portItem, savable, send, type PageLook, type Saved } from "@/utils/retold";
+import { CannotSave, followable, look, NotRunning, openInRetold, portItem, savable, send, statusOf, type PageLook, type Saved, type SavedStatus } from "@/utils/retold";
 
 type State =
   | { readonly kind: "saving"; readonly what: string }
@@ -25,6 +25,34 @@ function Mark({ size = 26, sleepy = false }: { readonly size?: number; readonly 
       <path d={R} fillRule="evenodd" fill="var(--pen)" />
     </svg>
   );
+}
+
+type SavedWork = Saved & { readonly kind: "saved" };
+
+/**
+ * How getting the text of what was saved is going, asked once a second until it is here or has failed. Null when
+ * the app stops answering, so the popup never goes on saying that something is being done.
+ */
+function useProgress(saved: SavedWork | null): SavedStatus | null {
+  const [status, setStatus] = useState<SavedStatus | null>(saved?.status ?? null);
+  useEffect(() => {
+    setStatus(saved?.status ?? null);
+    if (!saved || (saved.status && saved.status.state !== "reading")) return;
+    let over = false;
+    let timer = 0;
+    const ask = async () => {
+      const next = await statusOf(saved.id);
+      if (over) return;
+      setStatus(next);
+      if (next?.state === "reading") timer = window.setTimeout(() => void ask(), 1_000);
+    };
+    timer = window.setTimeout(() => void ask(), 700);
+    return () => {
+      over = true;
+      window.clearTimeout(timer);
+    };
+  }, [saved]);
+  return status;
 }
 
 const MAC = /Mac/.test(navigator.platform || navigator.userAgent);
@@ -79,6 +107,7 @@ export function App() {
     }
   }
 
+  const status = useProgress(state.kind === "done" && state.saved.kind === "saved" ? state.saved : null);
   const host = tab?.url && /^https?:/.test(tab.url) ? new URL(tab.url).hostname.replace(/^www\./, "") : "";
   const title = page?.title || tab?.title || host || "This page";
   const selection = page?.selection ?? "";
@@ -103,7 +132,7 @@ export function App() {
         </section>
       ) : null}
 
-      <Outcome state={state} onRetry={() => tab && void save(tab)} onOpen={(href) => void openInRetold(href).then(() => window.close())} onUndo={(saved) => void undo(saved)} />
+      <Outcome state={state} status={status} onRetry={() => tab && void save(tab)} onOpen={(href) => void openInRetold(href).then(() => window.close())} onUndo={(saved) => void undo(saved)} />
 
       {working && (selection.length >= 20 || canFollow) ? (
         <section className="more">
@@ -134,7 +163,7 @@ export function App() {
   );
 }
 
-function Outcome({ state, onRetry, onOpen, onUndo }: { readonly state: State; readonly onRetry: () => void; readonly onOpen: (href: string) => void; readonly onUndo: (saved: Saved & { readonly kind: "saved" }) => void }) {
+function Outcome({ state, status, onRetry, onOpen, onUndo }: { readonly state: State; readonly status: SavedStatus | null; readonly onRetry: () => void; readonly onOpen: (href: string) => void; readonly onUndo: (saved: Saved & { readonly kind: "saved" }) => void }) {
   switch (state.kind) {
     case "saving":
       return (
@@ -151,21 +180,30 @@ function Outcome({ state, onRetry, onOpen, onUndo }: { readonly state: State; re
     case "done": {
       const saved = state.saved;
       if (saved.kind !== "saved") return null;
+      const failed = status?.state === "failed";
+      const reading = status?.state === "reading";
+      const said = status ? `${status.detail}${reading && !/[.!?]$/.test(status.detail) ? "…" : ""}` : "Open it in Retold to see how it goes.";
       return (
         <>
           <section className="outcome" aria-live="polite">
-            <span className="badge ok pop">
-              <Check strokeWidth={3.25} />
-            </span>
+            <span className={failed ? "badge warn" : "badge ok pop"}>{failed ? <TriangleAlert strokeWidth={2.5} /> : <Check strokeWidth={3.25} />}</span>
             <span className="outcome-words">
-              <span className="outcome-title">{saved.existing ? "Already in your Library" : "Saved to your Library"}</span>
-              <span className="outcome-hint">{saved.existing ? "It was saved before. Nothing was added twice." : "Being retold now. Ready to hear in a minute or two."}</span>
+              <span className="outcome-title">{failed ? "Saved, but it couldn't be read" : saved.existing ? "Already in your Library" : "Saved to your Library"}</span>
+              <span className="outcome-hint">
+                {reading ? <Loader2 className="inline-icon spin" strokeWidth={3} /> : null}
+                {said}
+              </span>
             </span>
           </section>
           <div className="actions">
-            <button type="button" className="btn btn-pen" onClick={() => onOpen(saved.page)}>
+            {failed ? (
+              <button type="button" className="btn btn-pen" onClick={onRetry}>
+                Try again
+              </button>
+            ) : null}
+            <button type="button" className={failed ? "link" : "btn btn-pen"} onClick={() => onOpen(saved.page)}>
               Open in Retold
-              <ArrowUpRight className="btn-icon" strokeWidth={2.75} />
+              <ArrowUpRight className={failed ? "link-icon" : "btn-icon"} strokeWidth={2.75} />
             </button>
             {!saved.existing ? (
               <button type="button" className="link" onClick={() => onUndo(saved)}>

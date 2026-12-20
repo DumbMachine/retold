@@ -4,6 +4,7 @@
  *
  *   GET  /api/clipper/hello   { app, token }: only to an extension, never to a web page
  *   POST /api/clip            x-retold-token: the token. { action, url, title?, html?, text? }
+ *   GET  /api/clip/{id}       x-retold-token: the token. How getting the text of what was saved is going
  *
  * A web page in the same browser can reach this program too, so nothing is taken on its word: the token is given
  * only to a request with no Origin or an extension's own (a page's request always names the page), on a loopback
@@ -15,7 +16,7 @@ import path from "node:path";
 
 import { agentDirectory } from "./feeds.ts";
 import { fileFollowed, followAddress } from "./follow.ts";
-import { addFromAddress, addPage, addSelection, LibraryRequestError, readWork, removeWork } from "./library.ts";
+import { addFromAddress, addPage, addSelection, LibraryRequestError, progressOf, readingStep, readWork, removeWork, type Work } from "./library.ts";
 
 export class ClipperRefused extends Error {}
 
@@ -68,8 +69,17 @@ export interface ClipInput {
   readonly id?: string;
 }
 
+/** How far something saved has got, as the clipper says it. Its text is fetched after the save is answered. */
+export interface ClipStatus {
+  readonly id: string;
+  readonly title: string;
+  readonly state: "reading" | "ready" | "failed";
+  /** One plain sentence: what is being done, that the text is here, or why it could not be read. */
+  readonly detail: string;
+}
+
 export type ClipResult =
-  | { readonly kind: "saved"; readonly id: string; readonly title: string; readonly existing: boolean; readonly page: string }
+  | { readonly kind: "saved"; readonly id: string; readonly title: string; readonly existing: boolean; readonly page: string; readonly status: ClipStatus }
   | { readonly kind: "followed"; readonly id: string; readonly name: string; readonly page: string }
   | { readonly kind: "removed"; readonly id: string };
 
@@ -88,19 +98,32 @@ export function clipInput(value: unknown): ClipInput {
   return { action, url: record.url, ...(title ? { title } : {}), ...(html ? { html } : {}), ...(words ? { text: words } : {}), ...(id ? { id } : {}) };
 }
 
+export function statusOf(work: Work, now = Date.now()): ClipStatus {
+  const { id, title } = work;
+  if (work.status === "reading") return { id, title, state: "reading", detail: progressOf(work, now).detail };
+  // Nothing was read. A work whose text is here can be heard, whatever the model did after that.
+  if (work.units === 0) return { id, title, state: "failed", detail: work.error ?? "This could not be read." };
+  return { id, title, state: "ready", detail: `${readingStep(work).done}. You can listen now.` };
+}
+
+export async function clipStatus(id: string, root = agentDirectory()): Promise<ClipStatus | undefined> {
+  const work = await readWork(id, root);
+  return work ? statusOf(work) : undefined;
+}
+
 export async function clip(input: ClipInput): Promise<ClipResult> {
   switch (input.action) {
     case "page": {
       const { work, existing } = await addPage({ url: input.url, ...(input.title ? { title: input.title } : {}), html: input.html ?? "" });
-      return { kind: "saved", id: work.id, title: work.title, existing, page: `/library/${work.id}` };
+      return { kind: "saved", id: work.id, title: work.title, existing, page: `/library/${work.id}`, status: statusOf(work) };
     }
     case "link": {
-      const work = await addFromAddress(input.url);
-      return { kind: "saved", id: work.id, title: work.title, existing: work.status !== "reading", page: `/library/${work.id}` };
+      const work = await addFromAddress(input.url, agentDirectory(), input.title ?? "");
+      return { kind: "saved", id: work.id, title: work.title, existing: work.status !== "reading", page: `/library/${work.id}`, status: statusOf(work) };
     }
     case "selection": {
       const work = await addSelection({ url: input.url, ...(input.title ? { title: input.title } : {}), text: input.text ?? "" });
-      return { kind: "saved", id: work.id, title: work.title, existing: false, page: `/library/${work.id}` };
+      return { kind: "saved", id: work.id, title: work.title, existing: false, page: `/library/${work.id}`, status: statusOf(work) };
     }
     case "follow": {
       const feed = await followAddress(input.url);

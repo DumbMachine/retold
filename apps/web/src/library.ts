@@ -43,6 +43,8 @@ export interface WorkProgress {
   readonly waiting?: boolean;
   /** Too few calls have been timed to say how long is left. */
   readonly estimating?: boolean;
+  /** Getting the text has taken longer than it usually does. */
+  readonly slow?: boolean;
   readonly detail: string;
   /** Every stage in order, and which one it is on. */
   readonly stages?: readonly { readonly name: string; readonly state: "done" | "doing" | "todo" }[];

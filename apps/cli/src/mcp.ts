@@ -1,4 +1,4 @@
-import { addFromAddress, listWorks, removeWork } from "./library.ts";
+import { addFromAddress, listWorks, progressOf, removeWork } from "./library.ts";
 import { Client, InMemoryTransport, type CallToolResult } from "@modelcontextprotocol/client";
 import {
   createMcpHandler,
@@ -413,7 +413,7 @@ export function createAppMcpServer(options: { readonly localFiles?: boolean } = 
     async (args) =>
       attempt(async () => {
         const work = await addFromAddress(args.url);
-        return ok({ id: work.id, title: work.title, kind: work.kind, page: `/library/${work.id}`, note: "It is being cut into stories now. They appear on its page as they are ready." });
+        return ok({ id: work.id, title: work.title, kind: work.kind, page: `/library/${work.id}`, status: work.status, detail: progressOf(work).detail, ...(work.status === "reading" ? { note: "Its text is being fetched now, and that can fail: list_library says how it went. Its stories appear on its page as they are ready." } : {}) });
       }),
   );
 
@@ -421,14 +421,14 @@ export function createAppMcpServer(options: { readonly localFiles?: boolean } = 
     "list_library",
     {
       title: "List the library",
-      description: "List what the reader has brought into their library, with how many stories each was cut into and whether it is finished.",
+      description: "List what the reader has brought into their library, with how many stories each was cut into, how far it has got, and why when its text could not be read.",
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true },
     },
     async () =>
       attempt(async () =>
         ok({
-          works: (await listWorks()).map((work) => ({ id: work.id, title: work.title, kind: work.kind, status: work.status, stories: work.stories.map((story) => story.title) })),
+          works: (await listWorks()).map((work) => ({ id: work.id, title: work.title, kind: work.kind, status: work.status, detail: progressOf(work).detail, stories: work.stories.map((story) => story.title) })),
         }),
       ),
   );

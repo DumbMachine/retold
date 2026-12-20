@@ -64,7 +64,7 @@ export function Gallery() {
             The model did not answer. 90 of 142 stories are ready.
           </InlineNotice>
           <ProgressBar value={0.63} label="Written 90 of 142 stories" detail="about 6 min left" />
-          <ProgressBar label="Reading the file" />
+          <ProgressBar label="Getting the transcript" />
         </div>
         <Section title="Part one: Before the call" count="6 stories · 18 min" progress={0.33} collapsible>
           {ROWS.map((title, index) => (

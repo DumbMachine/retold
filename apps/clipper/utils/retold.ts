@@ -23,8 +23,16 @@ export interface Clip {
   readonly id?: string;
 }
 
+/** How far something saved has got: its text is fetched after the save is answered. */
+export interface SavedStatus {
+  readonly id: string;
+  readonly title: string;
+  readonly state: "reading" | "ready" | "failed";
+  readonly detail: string;
+}
+
 export type Saved =
-  | { readonly kind: "saved"; readonly id: string; readonly title: string; readonly existing: boolean; readonly page: string }
+  | { readonly kind: "saved"; readonly id: string; readonly title: string; readonly existing: boolean; readonly page: string; readonly status?: SavedStatus }
   | { readonly kind: "followed"; readonly id: string; readonly name: string; readonly page: string }
   | { readonly kind: "removed"; readonly id: string };
 
@@ -74,6 +82,16 @@ export async function send(clip: Clip): Promise<Saved> {
     return body;
   }
   throw new CannotSave("Retold did not accept the clipper. Open the clipper again.");
+}
+
+/** How what was saved is going, or null when the app cannot say. */
+export async function statusOf(id: string): Promise<SavedStatus | null> {
+  try {
+    const response = await fetch(`${await appBase()}/api/clip/${id}`, { headers: { "x-retold-token": (await tokenItem.getValue()) ?? "" }, signal: AbortSignal.timeout(5_000) });
+    return response.ok ? ((await response.json()) as SavedStatus) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** What the page holds, read from the tab: its HTML as shown, its title, the selection, and whether it has a feed. */

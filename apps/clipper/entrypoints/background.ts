@@ -45,7 +45,7 @@ async function run(tab: Browser.tabs.Tab, save: () => Promise<Saved>): Promise<v
   try {
     const saved = await save();
     const href = "page" in saved ? `${await appBase()}${saved.page}` : undefined;
-    if (saved.kind === "saved") await toast(tab.id, saved.existing ? "Already in Retold" : "Saved to Retold", saved.existing ? saved.title : "Being retold. It will be in your Library.", href);
+    if (saved.kind === "saved") await toast(tab.id, saved.existing ? "Already in Retold" : "Saved to Retold", saved.existing ? saved.title : `${saved.status?.detail ?? "It is in your Library."}${saved.status?.state === "reading" ? "…" : ""} Open it to see how it goes.`, href);
     else if (saved.kind === "followed") await toast(tab.id, `Following ${saved.name}`, "Its new posts join your daily issue.", href);
   } catch (error: unknown) {
     const text = error instanceof NotRunning ? "Retold isn't open" : "Couldn't save this";

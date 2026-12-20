@@ -108,6 +108,8 @@ export interface WorkProgress {
   readonly waiting?: boolean;
   /** Too few calls have been timed in this run to say how long is left. */
   readonly estimating?: boolean;
+  /** Getting the text has taken longer than it usually does. */
+  readonly slow?: boolean;
   /** One plain sentence on where things stand. */
   readonly detail: string;
   /** Every stage in order, and which one it is on. */
@@ -597,6 +599,21 @@ export function progressOf(work: Work, now = Date.now(), model: { readonly state
   return { ...progressBare(work, now, model, timing), stages: stagesOf(work) };
 }
 
+/** Getting a text takes a few seconds. After this long the reader is told that it is slow. */
+const SLOW_MS = 15_000;
+/** When each work's text began to be fetched in this run. A second try counts from its own start. */
+const readingSince = new Map<string, number>();
+
+/** What getting the text of a work is called, while it is being done and once it is. */
+export function readingStep(work: Pick<Work, "kind" | "origin">): { readonly doing: string; readonly done: string } {
+  if (work.kind === "video") return { doing: "Getting the transcript", done: "Transcript ready" };
+  if (!/^https?:\/\//i.test(work.origin)) return { doing: "Reading the file", done: "File read" };
+  if (work.kind === "article") return { doing: "Getting the page", done: "Page ready" };
+  // A passage selected on a page keeps the page's address, and is neither a page nor a file.
+  if (work.kind === "file") return { doing: "Reading the text", done: "Text ready" };
+  return { doing: "Getting the file", done: "File read" };
+}
+
 /** The stages a work goes through, for a line that shows them all. */
 export function stagesOf(work: Work): NonNullable<WorkProgress["stages"]> {
   const stories = work.stories.length;
@@ -609,7 +626,7 @@ export function stagesOf(work: Work): NonNullable<WorkProgress["stages"]> {
   const state = (done: boolean, doing: boolean) => (done ? ("done" as const) : doing ? ("doing" as const) : ("todo" as const));
   const share = work.units > 0 && work.cutTo !== null ? Math.round((work.cutTo / work.units) * 100) : 0;
   return [
-    { name: "Reading the file", state: state(read, !read && work.status !== "error") },
+    { name: read ? readingStep(work).done : readingStep(work).doing, state: state(read, !read && work.status !== "error") },
     { name: cut || !read ? "Finding the stories" : `Finding the stories ${share}%`, state: state(cut, read) },
     { name: !read || stories === 0 || told ? "Retelling" : `Retelling ${written} of ${stories}`, state: state(told, read && stories > 0) },
     ...(groups.length > 0 || !cut ? [{ name: groups.length > 1 && told && asked < groups.length ? `Questions ${asked} of ${groups.length}` : "Questions", state: state(cut && groups.length > 0 && asked === groups.length, told) }] : []),
@@ -634,12 +651,15 @@ function progressBare(work: Work, now: number, model: { readonly state: string }
   const where = cutting ? { done: cutTo, total: work.units } : { done: written, total: stories };
   const round = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 1000) / 1000;
   const found = `${stories} ${stories === 1 ? "story" : "stories"} found`;
-  const have = cutting ? `Finding the stories: ${Math.round(share * 100)}% of the text read, ${found}` : `Retelling the stories: ${written} of ${stories}`;
+  const have = cutting && cutTo === 0 && stories === 0 ? `${readingStep(work).done}. Finding the stories in it` : cutting ? `Finding the stories: ${Math.round(share * 100)}% of the text read, ${found}` : `Retelling the stories: ${written} of ${stories}`;
   // What can be heard while it waits: the stories already told, and the rest in the original words.
   const meanwhile = written > 0 ? "What is ready can be heard now, and the rest in its original words." : "It can be heard now in its original words.";
   switch (work.status) {
-    case "reading":
-      return { stage: "reading", done: 0, total: 0, fraction: 0.01, detail: /^https?:/i.test(work.origin) ? "Fetching it and reading the text" : "Reading the text out of the file" };
+    case "reading": {
+      const { doing } = readingStep(work);
+      const slow = now - (readingSince.get(work.id) ?? work.addedAt) >= SLOW_MS;
+      return { stage: "reading", done: 0, total: 0, fraction: 0.01, ...(slow ? { slow } : {}), detail: slow ? `${doing}. This is taking longer than usual.` : doing };
+    }
     case "ready":
       return { stage: "done", done: stories, total: stories, fraction: 1, detail: `${stories} ${stories === 1 ? "story" : "stories"}` };
     case "error":
@@ -1008,6 +1028,7 @@ export async function removeWork(id: string, root = agentDirectory()): Promise<W
   const work = await readWork(id, root);
   if (!work) throw new LibraryRequestError("That is not in your library", 404);
   removed.add(id);
+  claimed.delete(`${root}:${id}`);
   wanted.delete(id);
   clearTimeout(timers.get(id));
   timers.delete(id);
@@ -1052,6 +1073,8 @@ function warmFrom(work: Work, from: number, units: readonly string[], root: stri
   }
 }
 const reading = new Set<string>();
+/** Ids given out in this run, so two things added at the same moment under one name never share a folder. */
+const claimed = new Set<string>();
 const removed = new Set<string>();
 /** Stories the listener is about to hear, by work. They are written before anything else. */
 const wanted = new Map<string, number[]>();
@@ -1084,8 +1107,9 @@ function change(id: string, root: string, make: (work: Work) => Work | undefined
 /**
  * Bring in what is at an address: a page, a video, or a file. The answer comes at once,
  * with the work still being read; fetching it and reading its text happen afterwards.
+ * A title the browser already had names it until its own is read.
  */
-export async function addFromAddress(input: string, root = agentDirectory()): Promise<Work> {
+export async function addFromAddress(input: string, root = agentDirectory(), pageTitle = ""): Promise<Work> {
   const address = /^https?:\/\//i.test(input.trim()) ? input.trim() : `https://${input.trim()}`;
   let url: URL;
   try {
@@ -1110,10 +1134,17 @@ export async function addFromAddress(input: string, root = agentDirectory()): Pr
   }
   const tail = titleFromName(last);
   const host = url.hostname.replace(/^www\./, "");
-  const title = reader === "youtube" ? "A video" : tail.length > 3 ? tail : host;
+  const seen = reader === "youtube" ? videoPageTitle(pageTitle) : pageTitle.replace(/\s+/g, " ").trim();
+  const title = seen || (reader === "youtube" ? "A video" : tail.length > 3 ? tail : host);
   const work = await saveStub({ title, kind, origin: url.toString() }, root);
   startReading(work.id, root);
   return work;
+}
+
+/** A video's title from its page's: without the count of notifications before it and the site's name after it. */
+export function videoPageTitle(title: string): string {
+  const clean = title.replace(/\s+/g, " ").trim().replace(/^\(\d+\+?\)\s*/, "").replace(/\s+[-–—]\s+YouTube$/i, "").trim();
+  return /^youtube$/i.test(clean) ? "" : clean;
 }
 
 /**
@@ -1215,7 +1246,7 @@ export async function addPage(input: { readonly url: string; readonly title?: st
   if (already && already.status !== "error") return { work: already, existing: true };
   if (already) await removeWork(already.id, root);
   // A video is read from its transcript, not from its page.
-  if (kindOf(url.toString()).reader === "youtube" || !input.html.trim()) return { work: await addFromAddress(url.toString(), root), existing: false };
+  if (kindOf(url.toString()).reader === "youtube" || !input.html.trim()) return { work: await addFromAddress(url.toString(), root, input.title ?? ""), existing: false };
   const bytes = Buffer.from(input.html, "utf8");
   if (bytes.length > FILE_LIMIT) throw new LibraryRequestError("That page is too large to save.");
   const title = (input.title ?? "").replace(/\s+/g, " ").trim().slice(0, 200) || url.hostname.replace(/^www\./, "");
@@ -1264,7 +1295,8 @@ async function saveStub(input: { readonly title: string; readonly kind: WorkKind
       .slice(0, 48)
       .replace(/-+$/, "") || "work";
   let id = stem;
-  for (let n = 2; taken.has(id) || reading.has(id); n += 1) id = `${stem}-${n}`;
+  for (let n = 2; taken.has(id) || reading.has(id) || claimed.has(`${root}:${id}`); n += 1) id = `${stem}-${n}`;
+  claimed.add(`${root}:${id}`);
   const work: Work = { id, title: input.title.slice(0, 200), kind: input.kind, origin: input.origin, addedAt: Date.now(), status: "reading", units: 0, chars: 0, cutTo: 0, stories: [] };
   removed.delete(id);
   await writeJson(workPath(root, id), work);
@@ -1275,6 +1307,7 @@ async function saveStub(input: { readonly title: string; readonly kind: WorkKind
 function startReading(id: string, root: string): void {
   if (reading.has(id)) return;
   reading.add(id);
+  readingSince.set(id, Date.now());
   void (async () => {
     try {
       const work = await readWork(id, root);
@@ -1288,7 +1321,9 @@ function startReading(id: string, root: string): void {
       if (chars < (page ? 400 : 20)) {
         throw new LibraryRequestError(
           kind === "video"
-            ? "That video has no transcript to read."
+            ? chars > 0
+              ? "That video's transcript is only a few words long, too little to retell."
+              : "That video has no transcript to read."
             : /\.pdf$/i.test(work.origin) || /pdf/i.test(work.origin)
               ? "No text could be read from that PDF. A scanned PDF is pictures of pages and has no text in it."
               : page
@@ -1314,10 +1349,15 @@ function startReading(id: string, root: string): void {
       if (next) startWork(id, root);
     } catch (error: unknown) {
       const message = error instanceof LibraryRequestError ? error.message : "This could not be read.";
+      // A page is fetched afresh by the next try. A file exists nowhere else, so it stays for it.
+      const failed = await readWork(id, root).catch(() => undefined);
+      if (failed && isSavedPage(failed)) await dropSource(id, root).catch(() => undefined);
+      // Free before the failure is seen, so a press on Try again finds nothing in its way.
+      reading.delete(id);
       await change(id, root, (now) => ({ ...now, status: "error", error: message })).catch(() => undefined);
-      await dropSource(id, root);
     } finally {
       reading.delete(id);
+      readingSince.delete(id);
     }
   })();
 }
@@ -1339,7 +1379,12 @@ async function readSource(work: Work, root: string): Promise<{ readonly title?: 
     if (!/^https?:\/\//i.test(work.origin)) throw new LibraryRequestError("The program stopped before this file was read. Add it again.");
     const { kind, reader } = kindOf(work.origin);
     if (reader === "youtube") {
-      const [found, title] = await Promise.all([extract("youtube", youtubeId(work.origin) ?? ""), videoTitle(work.origin)]);
+      // The title comes well before the transcript, so the video has its name while it waits, and keeps it if it fails.
+      const titled = videoTitle(work.origin).then(async (title) => {
+        if (title.title) await change(work.id, root, (now) => (now.named || now.origin !== work.origin ? undefined : { ...now, title: title.title.slice(0, 200), ...(title.author ? { author: title.author.slice(0, 120) } : {}) })).catch(() => undefined);
+        return title;
+      });
+      const [found, title] = await Promise.all([extract("youtube", youtubeId(work.origin) ?? ""), titled]);
       return { ...(title.title ? { title: title.title } : {}), ...(title.author ? { author: title.author } : {}), kind, text: found.text };
     }
     const response = await fetch(work.origin, { signal: AbortSignal.timeout(60_000), headers: { accept: "text/html,application/xhtml+xml,application/pdf,*/*;q=0.8" } }).catch(() => undefined);
@@ -1409,7 +1454,12 @@ export async function resumeWork(id: string, root = agentDirectory()): Promise<W
   const work = await readWork(id, root);
   if (!work) throw new LibraryRequestError("That is not in your library", 404);
   if (work.status === "reading") startReading(id, root);
-  else if (work.units === 0) throw new LibraryRequestError("This could not be read, so there is nothing to carry on with. Remove it and add it again.");
+  // Its text was never read, so that is what is tried again.
+  else if (work.units === 0) {
+    const next = await change(id, root, (now) => ({ ...withoutPause(now), status: "reading" }));
+    startReading(id, root);
+    return next ?? work;
+  }
   else if (work.status !== "ready") {
     const next = await change(id, root, (now) => ({ ...withoutPause(now), status: now.cutTo === null ? "writing" : "cutting", pauses: 0 }));
     startWork(id, root);

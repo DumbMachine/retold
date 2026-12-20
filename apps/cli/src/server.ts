@@ -41,7 +41,7 @@ import {
 } from "./feeds.ts";
 import { connectAppMcp, handleMcp, mcpHostnames } from "./mcp.ts";
 import { search } from "./search.ts";
-import { clip, clipInput, ClipperRefused, clipperToken, isClipProblem, mayGreet, tokenMatches } from "./clipper.ts";
+import { clip, clipInput, ClipperRefused, clipperToken, clipStatus, isClipProblem, mayGreet, tokenMatches } from "./clipper.ts";
 import { catalogOf, checkModels, ModelSettingsError, modelsReport, saveModels, setProviderKey, tryModel } from "./models.ts";
 import { openRemote, pageAnswered, pageHere } from "./remote.ts";
 import { handlePhone, phoneGate, startPhone, sync as syncPhone } from "./phone.ts";
@@ -878,14 +878,21 @@ async function handleLists(request: IncomingMessage, response: ServerResponse, u
     sendJson(response, 200, { app: "Retold", token: await clipperToken() });
     return true;
   }
-  if (url.pathname === "/api/clip") {
-    if (request.method !== "POST") {
-      sendJson(response, 405, { error: "Use POST" });
+  const saved = /^\/api\/clip\/([a-z0-9-]+)$/.exec(url.pathname);
+  if (url.pathname === "/api/clip" || saved) {
+    const method = saved ? "GET" : "POST";
+    if (request.method !== method) {
+      sendJson(response, 405, { error: `Use ${method}` });
       return true;
     }
     const sent = request.headers["x-retold-token"];
     if (!(await tokenMatches(typeof sent === "string" ? sent : undefined))) {
       sendJson(response, 401, { error: "The clipper is not connected to this app. Open its menu to connect it again." });
+      return true;
+    }
+    if (saved) {
+      const status = await clipStatus(saved[1] ?? "");
+      sendJson(response, status ? 200 : 404, status ?? { error: "That is not in your library" });
       return true;
     }
     request.socket.setTimeout(0);

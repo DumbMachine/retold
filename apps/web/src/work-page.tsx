@@ -181,9 +181,9 @@ export function WorkPage({ id }: { readonly id: string }) {
     );
   }
 
-  const said = work.progress?.detail ?? (work.status === "reading" ? "Reading the file" : "Being prepared");
+  const said = work.progress?.detail ?? (work.status === "reading" ? "Reading it" : "Being prepared");
   const prepared = /[.!?]$/.test(said.trim()) ? said.trim() : `${said.trim()}.`;
-  const toGo = waiting ? "" : work.progress?.secondsLeft ? ` About ${spanOf(work.progress.secondsLeft)} to finish preparing.` : work.progress?.estimating ? " Working out how long is left." : "";
+  const toGo = waiting ? "" : work.progress?.slow ? " This is taking longer than usual." : work.progress?.secondsLeft ? ` About ${spanOf(work.progress.secondsLeft)} to finish preparing.` : work.progress?.estimating ? " Working out how long is left." : "";
   const stages = work.progress?.stages ?? [];
   const share = own > 0 ? retold / own : 1;
   const ratio = share < 0.85 ? `About ${Math.max(5, Math.round((share * 100) / 5) * 5)}% of the original's length.` : "About as long as the original: little is left out.";
@@ -233,7 +233,7 @@ export function WorkPage({ id }: { readonly id: string }) {
           </p>
         ) : null}
         {work.status === "error" ? (
-          <InlineNotice tone="problem" action={{ label: "Remove", onPress: () => setAsking("remove") }}>
+          <InlineNotice tone="problem" action={{ label: "Try again", busy: resuming, onPress: () => void again() }}>
             {plain(work.error) ?? "This could not be read."}
           </InlineNotice>
         ) : null}
@@ -548,7 +548,8 @@ export function LibraryFeeder() {
 /** A failure in words a person can act on. Codes and stack-like text never reach the page. */
 function plain(message: string | undefined): string | undefined {
   if (!message) return undefined;
-  if (/model_error|did not answer|rate.?limit|429/i.test(message)) return "The model did not answer, so this could not be prepared.";
+  // An address that did not answer is its own failure, and not the model's.
+  if (/model_error|model did not answer|rate.?limit|429/i.test(message)) return "The model did not answer, so this could not be prepared.";
   return message.replace(/\s*\([a-z_]+\)\s*/g, " ").trim();
 }
 
