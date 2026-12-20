@@ -205,7 +205,7 @@ export function SettingsPage() {
           <details className="text-sm text-muted-foreground">
             <summary className="cursor-pointer font-semibold text-foreground">Advanced</summary>
             <p className="pt-1.5">
-              Pick a voice model from the list, or type any MLX Audio speech model on Hugging Face. A new one downloads the first time it speaks. The voice needs a Mac with Apple silicon and uv installed. Each recording stays with the model and voice that made it.
+              Pick a voice model from the list, or type any MLX Audio speech model on Hugging Face. A new one downloads the first time it speaks. The voice needs a Mac with Apple silicon, with uv and ffmpeg installed (the Mac app brings its own uv). It stops after ten minutes without use to free its memory, and the next play starts it again. Each recording stays with the model and voice that made it.
             </p>
           </details>
         </div>

@@ -116,6 +116,12 @@ Drop that into Claude Code's `.mcp.json` (or any MCP client) and say *"follow th
 
 **[Download Retold for Mac](https://github.com/DumbMachine/retold/releases/latest)** (Apple silicon, macOS 13 or later).
 
+**Install ffmpeg first.** The voice needs it to make sound your Mac can play. With [Homebrew](https://brew.sh), run this in Terminal:
+
+```bash
+brew install ffmpeg
+```
+
 Retold isn't notarized by Apple yet, so macOS asks you to confirm once:
 
 1. Open the `.dmg` and drag **Retold** to **Applications**.
@@ -130,7 +136,7 @@ If that still doesn't open it, run this in Terminal: `xattr -dr com.apple.quaran
 
 ### Build from source
 
-**You need:** a Mac with Apple silicon, [Node.js](https://nodejs.org) 22+, [pnpm](https://pnpm.io) 11, [uv](https://docs.astral.sh/uv/), and one AI sign-in (Claude Code, Codex or Cursor on this Mac, or an API key you paste into Settings).
+**You need:** a Mac with Apple silicon, [Node.js](https://nodejs.org) 22+, [pnpm](https://pnpm.io) 11, [uv](https://docs.astral.sh/uv/), [ffmpeg](https://formulae.brew.sh/formula/ffmpeg) (`brew install ffmpeg`), and one AI sign-in (Claude Code, Codex or Cursor on this Mac, or an API key you paste into Settings).
 
 ```bash
 git clone https://github.com/DumbMachine/retold.git

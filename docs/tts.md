@@ -8,7 +8,9 @@ What is spoken is the article. A feed that already includes the full text (`cont
 
 The app has one voice, and it runs on this Mac. Starting the app starts an MLX Audio speech process on a free local port, and stopping the app stops it. There is no second command to run and no other voice to choose.
 
-It needs a Mac with Apple silicon and uv on the PATH. The first start builds the Python environment and downloads the model, which can take a few minutes. Later starts take a few seconds. The header shows "Starting voice", "Voice ready", or "Voice problem" with the reason. If the app itself is not running, the header says so and reconnects by itself.
+It needs a Mac with Apple silicon, and uv and ffmpeg on the PATH (the Mac app brings its own uv). ffmpeg turns what the voice says into mp3: install it with `brew install ffmpeg`. Without it the app says so, with the command, before it downloads anything. The first start builds the Python environment and downloads the model, which can take a few minutes. Later starts take a few seconds. The header shows "Starting voice", "Voice ready", or "Voice problem" with the reason. If the app itself is not running, the header says so and reconnects by itself.
+
+The voice uses about 0.7 GB of memory while it is loaded and about 2 GB while it speaks. After ten minutes without use it stops and gives that back. The next play starts it again, which takes a few seconds. Recordings already saved play without it.
 
 Settings holds the model and the voice. The defaults are `mlx-community/Kokoro-82M-bf16` and `af_heart`. Any MLX Audio speech model on Hugging Face can be typed in, and it downloads the first time it speaks. From a checkout the process uses the locked project in `apps/voice`. Elsewhere the same project is written to `~/.hello/voice`. `HELLO_VOICE_PROJECT` points at another uv project.
 

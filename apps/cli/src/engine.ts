@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { accessSync, constants, existsSync, statSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
@@ -11,7 +11,8 @@ import { InstallTally, failureSentence, modelBytes, modelCached, modelSize, repo
 // stops. The page and the rest of the CLI never see its port. Today that
 // process is MLX Audio, run through uv, so it needs a Mac with Apple silicon.
 
-export type EngineState = "unavailable" | "off" | "starting" | "ready" | "failed";
+/** Resting is a voice that worked, was not used for a while, and gave its memory back until the next play. */
+export type EngineState = "unavailable" | "off" | "starting" | "ready" | "resting" | "failed";
 
 export interface EngineStatus {
   readonly state: EngineState;
@@ -26,6 +27,10 @@ export interface EngineStatus {
   readonly fraction: number | null;
   /** Whether trying again could help (not on a Mac that cannot run the voice). */
   readonly retryable: boolean;
+  /** Starting again after a rest: a few seconds, with nothing to set up, so nothing to show a setup card for. */
+  readonly waking: boolean;
+  /** A program the reader has to install before the voice can start. */
+  readonly needs: "ffmpeg" | null;
   /** The engine's last line of output, for whoever is fixing it. */
   readonly log: string | null;
 }
@@ -63,11 +68,40 @@ dependencies = [
 package = false
 `;
 
+// Starts MLX Audio's server with a cap on memory. Left alone, MLX keeps every buffer it has used and runs far ahead of
+// the GPU, so speaking one 200-character piece with Kokoro took 4.4 GB for a moment, for a voice that rests at 0.7 GB.
+// With a small cache, and a limit at which MLX waits for the GPU to hand memory back, the same piece peaks at 2 GB and
+// takes no longer. The limit is soft: past it MLX waits, and nothing fails. The server clears the cache after each
+// piece, when little more than the model is held, so that is where the limit is set again to fit a larger model.
+// A lower limit (512 MB) or smaller GPU batches save a little more and make speech slower.
+export const ENGINE_LAUNCH = `
+import mlx.core as mx
+MB = 2**20
+try:
+    clear = mx.clear_cache
+    def fit():
+        clear()
+        mx.set_memory_limit(max(1024 * MB, mx.get_active_memory() + 768 * MB))
+    mx.set_cache_limit(64 * MB)
+    fit()
+    mx.clear_cache = fit
+except Exception as error:
+    print("The memory cap was not set:", error, flush=True)
+from mlx_audio.server import main
+main()
+`;
+
 const START_LIMIT_MS = 20 * 60 * 1000;
 const TAIL_LINES = 12;
 const REVIVE_LIMIT = 3;
 const REVIVE_WINDOW_MS = 10 * 60 * 1000;
 const revived: number[] = [];
+// The loaded model holds about 0.7 GB, so an engine nobody has used for this long is stopped. It starts again by itself.
+const REST_AFTER_MS = 10 * 60 * 1000;
+let restAfter = REST_AFTER_MS;
+let restTimer: NodeJS.Timeout | null = null;
+let waking = false;
+let needs: "ffmpeg" | null = null;
 
 let child: ChildProcess | null = null;
 let base: string | null = null;
@@ -113,6 +147,40 @@ export function useEngineAt(url: string | null): void {
   standIn = url;
 }
 
+/** Tests rest after milliseconds instead of minutes. */
+export function setRestAfter(ms = REST_AFTER_MS): void {
+  restAfter = ms;
+}
+
+// Called when the engine becomes ready and for every piece. A piece is given up on long before the rest comes, so
+// the engine is never stopped in the middle of one.
+function stayAwake(): void {
+  if (restTimer) clearTimeout(restTimer);
+  restTimer = setTimeout(() => {
+    restTimer = null;
+    if (state !== "ready") return;
+    stopEngine();
+    state = "resting";
+    detail = "The voice is resting. It starts again when you press play.";
+    console.log("[voice] not used for a while; stopped to free its memory");
+  }, restAfter);
+  restTimer.unref();
+}
+
+/** Whether a program is on a PATH, found as a shell finds it. */
+export function onPath(name: string, search = process.env.PATH ?? ""): boolean {
+  return search.split(path.delimiter).some((dir) => {
+    if (!dir) return false;
+    const file = path.join(dir, name);
+    try {
+      accessSync(file, constants.X_OK);
+      return statSync(file).isFile();
+    } catch {
+      return false;
+    }
+  });
+}
+
 export function engineSupported(): string | null {
   if (standIn) return null;
   if (process.platform !== "darwin" || process.arch !== "arm64") {
@@ -123,9 +191,9 @@ export function engineSupported(): string | null {
 
 export function engineStatus(): EngineStatus {
   const unsupported = engineSupported();
-  if (unsupported) return { state: "unavailable", detail: unsupported, stage: null, done: null, total: null, fraction: null, retryable: false, log: null };
+  if (unsupported) return { state: "unavailable", detail: unsupported, stage: null, done: null, total: null, fraction: null, retryable: false, waking: false, needs: null, log: null };
   const starting = state === "starting";
-  return { state, detail, stage: starting ? stage : null, done: starting ? done : null, total: starting ? total : null, fraction: starting ? fraction : null, retryable: true, log: lastLine() };
+  return { state, detail, stage: starting ? stage : null, done: starting ? done : null, total: starting ? total : null, fraction: starting ? fraction : null, retryable: true, waking: starting && waking && stage !== "model", needs: state === "failed" ? needs : null, log: lastLine() };
 }
 
 // Resolves with the base URL once the speech process answers. A second caller
@@ -134,7 +202,10 @@ export function ensureEngine(): Promise<string> {
   if (standIn) return Promise.resolve(standIn);
   const unsupported = engineSupported();
   if (unsupported) return Promise.reject(new EngineError(unsupported));
-  if (state === "ready" && base) return Promise.resolve(base);
+  if (state === "ready" && base) {
+    stayAwake();
+    return Promise.resolve(base);
+  }
   if (starting) return starting;
   const run = startEngine().finally(() => {
     if (starting === run) starting = null;
@@ -145,6 +216,8 @@ export function ensureEngine(): Promise<string> {
 
 export function stopEngine(): void {
   stopping = true;
+  if (restTimer) clearTimeout(restTimer);
+  restTimer = null;
   const current = child;
   child = null;
   base = null;
@@ -168,20 +241,28 @@ function endProcess(target: ChildProcess): void {
 
 async function startEngine(): Promise<string> {
   stopping = false;
+  waking = state === "resting";
+  needs = null;
   state = "starting";
   tail = [];
   tally = new InstallTally();
-  setStage("install");
+  setStage(waking ? "load" : "install");
   const home = path.join(agentDirectory(), "voice");
   try {
     await mkdir(home, { recursive: true });
     await stopStale(home);
+    // MLX Audio hands the sound to ffmpeg to be made into mp3. Without it the engine starts, says it is ready, and
+    // breaks off every piece, so it is looked for first, before anything large is downloaded.
+    if (!onPath("ffmpeg")) {
+      needs = "ffmpeg";
+      throw new EngineError("The voice needs ffmpeg, and it is not on this Mac. In Terminal, run: brew install ffmpeg");
+    }
     const project = await projectDirectory(home);
     const port = await freePort();
     const url = `http://127.0.0.1:${port}`;
     const started = spawn(
       "uv",
-      ["run", ...(project.frozen ? ["--frozen"] : []), "--project", project.dir, "mlx_audio.server", "--host", "127.0.0.1", "--port", String(port), "--log-dir", path.join(home, "logs")],
+      ["run", ...(project.frozen ? ["--frozen"] : []), "--project", project.dir, "python", "-c", ENGINE_LAUNCH, "--host", "127.0.0.1", "--port", String(port), "--log-dir", path.join(home, "logs")],
       // A given project may sit where nothing can be written (inside the Mac app), so its environment lives here.
       { cwd: home, stdio: ["ignore", "pipe", "pipe"], env: project.frozen ? { ...process.env, UV_PROJECT_ENVIRONMENT: path.join(home, ".venv") } : process.env, detached: true },
     );
@@ -234,6 +315,7 @@ async function startEngine(): Promise<string> {
     state = "ready";
     stage = null;
     detail = null;
+    stayAwake();
     return base;
   } catch (error: unknown) {
     if (!stopping) {
@@ -321,6 +403,7 @@ export async function loadVoice(): Promise<string> {
   const wanted = await warmup?.model().catch(() => null);
   if (!wanted || wanted === loaded || state !== "ready" || !base) return ensureEngine();
   const at = base;
+  waking = false;
   state = "starting";
   const run = loadModel(at, running, Date.now() + START_LIMIT_MS)
     .then(() => {
@@ -328,6 +411,7 @@ export async function loadVoice(): Promise<string> {
       state = "ready";
       stage = null;
       detail = null;
+      stayAwake();
       return at;
     })
     .finally(() => {

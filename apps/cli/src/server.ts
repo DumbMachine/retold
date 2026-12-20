@@ -1120,13 +1120,15 @@ async function handleBands(request: IncomingMessage, response: ServerResponse, u
 
 export interface VoiceStatus {
   readonly label: string;
-  readonly state: "ready" | "starting" | "off" | "failed";
+  readonly state: "ready" | "starting" | "resting" | "off" | "failed";
   readonly detail: string | null;
   readonly stage: EngineStatus["stage"];
   readonly done: number | null;
   readonly total: number | null;
   readonly fraction: number | null;
   readonly retryable: boolean;
+  readonly waking: boolean;
+  readonly needs: EngineStatus["needs"];
   readonly log: string | null;
 }
 
@@ -1134,7 +1136,7 @@ export interface VoiceStatus {
 function voiceStatus(voice: Voice): VoiceStatus {
   const engine = engineStatus();
   const state = engine.state === "unavailable" ? "failed" : engine.state;
-  return { label: voice.model, state, detail: engine.detail, stage: engine.stage, done: engine.done, total: engine.total, fraction: engine.fraction, retryable: engine.retryable, log: engine.log };
+  return { label: voice.model, state, detail: engine.detail, stage: engine.stage, done: engine.done, total: engine.total, fraction: engine.fraction, retryable: engine.retryable, waking: engine.waking, needs: engine.needs, log: engine.log };
 }
 
 /** The line between the player in an open page and the tools that drive it. */
