@@ -9,9 +9,13 @@ export class SpeechCancelled extends Error {
 }
 
 // Keep this in step with normalizeSpeech in apps/cli/src/tts.ts. An article
-// plays while it is spoken, so the limit is about twenty minutes of audio,
-// which is what one saved recording may hold.
-const SPOKEN_LIMIT = 20_000;
+// plays while it is spoken and is read to its end. The limit only keeps a
+// mistake, such as a whole site in one post, from being recorded.
+export const SPOKEN_LIMIT = 200_000;
+
+// A browser holds about twelve megabytes of sound handed to it in pieces,
+// which is some twenty minutes. A longer text plays from its address instead.
+export const FEED_LIMIT = 20_000;
 
 export function spokenText(input: string, limit = SPOKEN_LIMIT): string {
   const text = input

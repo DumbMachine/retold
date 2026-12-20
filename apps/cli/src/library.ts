@@ -8,6 +8,7 @@ import { readRetelling, saveRetelling, type Retelling } from "./retelling.ts";
 import { visualsKey, warmVisuals } from "./visuals.ts";
 import { extractArticle, plainArticle } from "./article.ts";
 import { afterBands, readBook } from "./bands.ts";
+import { PASS_CHARS, tellWhole, unitsFrom, type Telling } from "./telling.ts";
 import { agentDirectory } from "./feeds.ts";
 import type { Scene } from "./scenes.ts";
 
@@ -164,8 +165,6 @@ export interface Cut {
 }
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const UNIT_MIN = 400;
-const UNIT_MAX = 850;
 const WINDOW_CHARS = 48_000;
 /** A story's passage must fit one recording, which holds 20,000 characters. */
 const STORY_UNITS_MAX = 22;
@@ -182,69 +181,18 @@ const PACE = { cut: 900, write: 40_000 };
 /** What the voice was measured at: characters a second, and words a second. */
 const CHARS_PER_SECOND = 15.2;
 const WORDS_PER_SECOND = 2.6;
+/** How long a telling is beside its text. Measured on real articles it runs from 0.8 to 1.2 of it: all of it is told, and terms are explained. */
+const TOLD_SHARE = 1;
 const ROUGH_UNITS = 6;
 /** How much text a story has come to hold, for the estimate of a work not cut yet. */
 const STORY_CHARS = 4_300;
 /** The rule the lines to remember and the questions are written under. */
 const STUDY_V = 2;
-const STUDY_TELLING = 1_700;
 /** A work with no parts is asked about whole when it is this short. */
 const STUDY_WHOLE = 16;
 /** Visuals are drawn this many stories ahead of the listener, and no further: the model is shared. */
 const DRAW_AHEAD = 3;
 const PAUSES_MS = [2, 5, 15, 30, 60].map((minutes) => minutes * 60_000);
-
-/**
- * Text as units of a few sentences each. The model is shown the units by number and
- * answers with runs of numbers, so a cut can never land in the middle of a sentence.
- */
-export function unitsFrom(text: string): string[] {
-  const clean = text
-    .replace(/\r/g, "")
-    .replace(/­/g, "")
-    .replace(/([a-z])-\n(?=[a-z])/g, "$1")
-    .replace(/[ \t]+\n/g, "\n");
-  const units: string[] = [];
-  let held = "";
-  const push = (piece: string) => {
-    const next = held ? `${held} ${piece}` : piece;
-    if (next.length < UNIT_MIN) {
-      held = next;
-      return;
-    }
-    units.push(next);
-    held = "";
-  };
-  for (const block of clean.split(/\n\s*\n/)) {
-    const paragraph = block.replace(/\s+/g, " ").trim();
-    if (!paragraph) continue;
-    if (paragraph.length <= UNIT_MAX) {
-      push(paragraph);
-      continue;
-    }
-    let piece = "";
-    for (const sentence of paragraph.match(/[^.!?]+(?:[.!?]+["'”’)\]]*|$)\s*/g) ?? [paragraph]) {
-      if (piece && piece.length + sentence.length > UNIT_MAX) {
-        push(piece.trim());
-        piece = "";
-      }
-      piece += sentence;
-      // A run with no full stop for a long way is cut between words instead.
-      while (piece.length > UNIT_MAX * 2) {
-        const at = piece.lastIndexOf(" ", UNIT_MAX);
-        const cut = at > UNIT_MIN ? at : UNIT_MAX;
-        push(piece.slice(0, cut).trim());
-        piece = piece.slice(cut);
-      }
-    }
-    if (piece.trim()) push(piece.trim());
-  }
-  if (held) {
-    if (units.length > 0 && held.length < UNIT_MIN / 2) units[units.length - 1] = `${units[units.length - 1]} ${held}`;
-    else units.push(held);
-  }
-  return units;
-}
 
 /** How many units, starting at one, fit in a single reading by the model. */
 export function windowEnd(units: readonly string[], start: number): number {
@@ -264,21 +212,21 @@ export function cutPrompt(work: { readonly title: string; readonly author?: stri
     "A story is a run of consecutive units that makes one complete piece on its own: one idea, one argument, one case, one scene, with its setup and its payoff together.",
     "Ignore chapter and section breaks. Where a chapter holds three separate ideas, that is three stories. Where one idea runs across a chapter break, that is one story.",
     "Most stories are 5 to 14 units. Never more than 20. Do not make a story of one or two units unless it truly stands alone.",
-    "Leave out what nobody listens to: title pages, copyright, tables of contents, dedications, acknowledgements, footnote lists, references, indexes, adverts, a video's sponsor read and sign-off. Simply do not include those units in any story.",
-    "Every other unit belongs to exactly one story, and stories do not overlap.",
+    "Leave out what nobody listens to: title pages, copyright, tables of contents, dedications, acknowledgements, footnote lists, references, indexes, adverts, a video's sponsor read and sign-off. Do not include those units in any story, and list every run of them as \"skip\".",
+    "Every other unit belongs to exactly one story, and stories do not overlap. A unit that is in no story and not in \"skip\" is a mistake: the reader would never hear it.",
     last
       ? "This is the end of the text, so the last story ends where the text does."
       : `The text goes on after unit ${end - 1}. If the last story is still unfinished there, do not include it: say where it begins as "open", and it will be cut with what follows.`,
     "Give each story a title of three to eight words that says what it is about, the way a headline would, not a chapter name. Give one plain sentence saying what it is about, written as a statement of the thing itself. Do not write \"the listener\", \"the author\", \"this story\" or \"we learn\".",
-    `Answer with JSON only: {"stories":[{"from":<unit>,"to":<unit>,"title":"...","about":"..."}]${last ? "" : ',"open":<unit or null>'}}`,
+    `Answer with JSON only: {"stories":[{"from":<unit>,"to":<unit>,"title":"...","about":"..."}],"skip":[{"from":<unit>,"to":<unit>}]${last ? "" : ',"open":<unit or null>'}}`,
     "",
     ...units.slice(start, end).map((unit, index) => `[${start + index}] ${unit}`),
   ].join("\n");
 }
 
 /**
- * The model's cuts, kept only where they are runs inside the window, in order, without overlap.
- * A run too long for one recording is divided. Returns where the next window should start.
+ * The model's cuts, kept only where they are runs inside the window, in order, without overlap. A unit it neither put
+ * in a story nor said to skip was forgotten, and joins the story before it. A run too long for one story is divided. Returns where the next window should start.
  */
 export function parseCut(answer: string, start: number, end: number, last: boolean): { readonly cuts: Cut[]; readonly next: number } | undefined {
   const match = /\{[\s\S]*\}/.exec(answer);
@@ -297,23 +245,41 @@ export function parseCut(answer: string, start: number, end: number, last: boole
     .map((item) => ({ from: Number(item.from), to: Number(item.to), title: typeof item.title === "string" ? item.title.trim() : "", about: typeof item.about === "string" ? item.about.trim() : "" }))
     .filter((item) => Number.isInteger(item.from) && Number.isInteger(item.to))
     .sort((left, right) => left.from - right.from);
+  const said = Number(value.open);
+  const open = !last && Number.isInteger(said) && said > start && said < end ? said : end;
+  const runs: typeof listed = [];
   for (const item of listed) {
     const from = Math.max(item.from, floor);
     const to = Math.min(item.to, end - 1);
     if (to < from || !item.title) continue;
+    runs.push({ ...item, from, to });
+    floor = to + 1;
+  }
+  const skipped = new Set<number>();
+  for (const item of Array.isArray(value.skip) ? value.skip.filter(isRecord) : []) {
+    for (let unit = Math.max(start, Number(item.from)); unit <= Math.min(end - 1, Number(item.to)); unit += 1) skipped.add(unit);
+  }
+  // No story at all is an answer only when all of it was said to be skipped.
+  if (runs.length === 0 && Array.from({ length: open - start }, (_, at) => start + at).some((unit) => !skipped.has(unit))) return undefined;
+  runs.forEach((run, index) => {
+    // What comes before the first story belongs to it, and what follows a story to that story, up to the first unit skipped.
+    while (index === 0 && run.from > start && !skipped.has(run.from - 1)) run.from -= 1;
+    const until = Math.min(runs[index + 1]?.from ?? open, open);
+    while (run.to + 1 < until && !skipped.has(run.to + 1)) run.to += 1;
+  });
+  for (const item of runs) {
+    const { from, to } = item;
     for (let at = from, part = 1; at <= to; at += STORY_UNITS_MAX, part += 1) {
       const stop = Math.min(to, at + STORY_UNITS_MAX - 1);
       cuts.push({ from: at, to: stop, title: (to - from >= STORY_UNITS_MAX ? `${item.title}, part ${part}` : item.title).slice(0, 140), about: item.about.slice(0, 300) });
     }
-    floor = to + 1;
   }
   if (last) return { cuts, next: end };
   // A story still unfinished where the window ends is cut again with what follows it. The model may say so,
   // and a story that runs right up to the last unit is taken to be one whether it says so or not.
   // Either way the next window must start further on than this one did.
-  const said = Number(value.open);
   const tail = cuts[cuts.length - 1];
-  const marks = [Number.isInteger(said) && said > start && said < end ? said : end, tail && tail.to >= end - 1 && tail.from > start ? tail.from : end];
+  const marks = [open, tail && tail.to >= end - 1 && tail.from > start ? tail.from : end];
   const next = Math.min(...marks);
   return { cuts: cuts.filter((cut) => cut.to < next), next };
 }
@@ -333,40 +299,23 @@ export function passageOf(units: readonly string[], story: { readonly from: numb
   return units.slice(story.from, story.to + 1).join("\n\n");
 }
 
-/** The most words a telling may run to. A longer passage is told at more length, but never in full. */
-export function tellingLimit(passage: string): number {
-  return passage.length < 2_500 ? 240 : passage.length < 6_000 ? 380 : 480;
-}
-
-export function retellPrompt(
+/** One story of a work, as the whole of its passage. */
+export function storyTelling(
   work: { readonly title: string; readonly author?: string; readonly kind: WorkKind },
   story: { readonly title: string; readonly about: string },
   passage: string,
   reader: { readonly style?: string },
-): string {
-  const most = tellingLimit(passage);
-  const words = `${Math.round(most * 0.6)} to ${most}`;
-  return [
-    `Below is a passage from ${work.title ? `"${work.title}"` : "a text"}${work.author ? ` by ${work.author}` : ""}. Tell it aloud, as one continuous piece, to someone who has not read it and wants to know what is in it.`,
-    `This part is "${story.title}".${story.about ? ` ${story.about}` : ""}`,
-    "This is not a summary. A summary walks through the passage and shortens each sentence, and what comes out is a list of facts that do not lead anywhere. Do not do that.",
-    "First see what kind of passage it is.",
-    "If it tells of events, find its thread (who wants what, what stands in the way, what turns, what it shows) and tell that thread in order, the way a good narrator on a history podcast would. Keep the three or four details, names, numbers or lines that carry it and let the rest go.",
-    "If it teaches something (a method, a framework, a rule, a set of steps, a script, an argument), then teaching it is the job. Name the idea in the writer's own term. Say what problem it answers. Give every step or part in the writer's order, each with the writer's own example, wording or number, and say when it applies and when it does not. Someone who heard only this should be able to explain the idea and use it. Do not swap the method for the anecdotes around it, and do not thin it into general advice. When it is a method with steps, say each step by the name the writer gives it, in order, as you reach it (first, second, then), and let the closing sentence list the steps in order by name, so a listener can repeat them.",
-    "Join things up. Say why something happened or why a step follows, using words like because, so, but, which meant, and by then. A listener should never wonder how one sentence got to the next.",
-    "Choose. Leaving out side matters is the job. Never pack several facts into a sentence to save them.",
-    "Open with a sentence that puts the listener in the scene or poses the question the passage answers. Close on where it lands: what changed, or what the idea comes to. Do not close by announcing what comes next.",
-    `Write ${words} words and no more, however much the passage holds: a long passage means leaving more out, not saying more. Use sentences of varied length that are easy to say aloud. Several short sentences in a row is a fault.`,
-    reader.style ? `The listener has said how they like to be told things: ${reader.style}` : "",
-    "You know nothing about the listener. Do not address their life or their work, do not say what this means for them, and add no lesson or advice of your own. Advice in the passage is told as the writer's advice, in full.",
-    'Stay true to the passage: nothing that is not in it, and none of your own opinions. Tell it directly, as what happened or what the argument is, never as a report on a text: no "the book says", "this passage" or "this chapter". Never speak as I or we. Where the writer takes part in the events, they are a person in the story: use their name, or call them the author.',
-    "No headings, no lists, no markdown. Write numbers and years as they are said aloud.",
-    `Answer with the telling. Then, on a new last line, write "${TAKEAWAY_MARK}" followed by one sentence of at most 22 words. ${TAKEAWAY_RULE} It is not read aloud.`,
-    "",
-    passage,
-  ]
-    .filter((line, index, all) => line !== "" || index === all.length - 2)
-    .join("\n");
+): Telling {
+  return {
+    about: [
+      `Below is a passage from ${work.title ? `"${work.title}"` : "a text"}${work.author ? ` by ${work.author}` : ""}. Tell it aloud, as one continuous piece, to someone who has not read it and wants to know what is in it.`,
+      `It is "${story.title}".${story.about ? ` ${story.about}` : ""}`,
+    ].join("\n"),
+    sources: [{ head: "", text: passage }],
+    rules: ["Close on where it lands: what changed, or what the idea comes to. Do not close by announcing what comes next."],
+    ...(reader.style ? { style: reader.style } : {}),
+    closing: `After the telling, on a new last line, write "${TAKEAWAY_MARK}" followed by one sentence of at most 22 words. ${TAKEAWAY_RULE} It is not read aloud.`,
+  };
 }
 
 const TAKEAWAY_MARK = "TAKEAWAY:";
@@ -518,7 +467,7 @@ export function studyPrompt(work: { readonly title: string; readonly author?: st
     ].join(" "),
     `Answer with JSON only: {${lines.length > 0 ? '"takeaways":[{"story":<number>,"line":"..."}],' : ""}"questions":[{"q":"...","a":"...","story":<number>}]}`,
     "",
-    ...told.map((item) => `[${item.index}]${lines.includes(item) ? "*" : ""} ${item.story.title}\n${(item.story.spoken ?? "").slice(0, STUDY_TELLING)}\n`),
+    ...told.map((item) => `[${item.index}]${lines.includes(item) ? "*" : ""} ${item.story.title}\n${item.story.spoken ?? ""}\n`),
   ]
     .filter((line, index) => line !== "" || index >= 4)
     .join("\n");
@@ -716,8 +665,8 @@ export function lengthsOf(work: Pick<Work, "stories" | "chars" | "cutTo" | "unit
   const told = work.stories.filter((story) => story.spoken !== undefined);
   const toldSeconds = told.reduce((sum, story) => sum + (story.seconds ?? 0), 0);
   const toldChars = told.reduce((sum, story) => sum + story.chars, 0);
-  // Seconds of telling for each character of passage. Before anything is told, a telling runs to about a third.
-  const rate = toldChars > 0 && toldSeconds > 0 ? toldSeconds / toldChars : 0.36 / CHARS_PER_SECOND;
+  // Seconds of telling for each character of passage. Before anything is told, a telling is taken to be as long as its text.
+  const rate = toldChars > 0 && toldSeconds > 0 ? toldSeconds / toldChars : TOLD_SHARE / CHARS_PER_SECOND;
   const untoldChars = work.stories.filter((story) => story.spoken === undefined).reduce((sum, story) => sum + story.chars, 0);
   const cutChars = work.stories.reduce((sum, story) => sum + story.chars, 0);
   // Text not yet cut is counted whole. Some of it will turn out to be front matter and be left out.
@@ -759,10 +708,12 @@ export function retellEstimate(work: Pick<Work, "stories" | "chars" | "cutTo" | 
   const outline = all >= OVERVIEW_MIN && !work.outlined ? 1 : 0;
   const study = Math.ceil(tell / 7);
   const passages = left + untold.reduce((sum, story) => sum + story.chars, 0);
-  // Every text is read to be cut and again to be told. The rest is the instructions, the tellings and the questions.
-  const tokens = (left + passages) / 4 + windows * 600 + fresh * 70 + tell * (900 + 570) + outline * all * 155 + study * (350 + 450) + tell * 430;
+  // A long story is told in more than one call.
+  const passes = fresh * Math.ceil(STORY_CHARS / PASS_CHARS) + untold.reduce((sum, story) => sum + Math.max(1, Math.ceil(story.chars / PASS_CHARS)), 0);
+  // Every text is read to be cut and again to be told, and every telling is written and then read for the questions.
+  const tokens = (left + passages + 2 * TOLD_SHARE * passages) / 4 + windows * 650 + fresh * 70 + passes * (1_200 + 570) + outline * all * 155 + study * (350 + 450);
   const digits = tokens >= 100_000 ? 10_000 : 1_000;
-  return { calls: windows + tell + outline + study, tokens: Math.max(digits, Math.round(tokens / digits) * digits) };
+  return { calls: windows + passes + outline + study, tokens: Math.max(digits, Math.round(tokens / digits) * digits) };
 }
 
 /** A work without the text of its stories, for the list. */
@@ -1557,14 +1508,14 @@ export async function retellWork(id: string, root = agentDirectory()): Promise<W
 }
 
 /** The whole of an article, a video or a short document as one post for the daily issue. */
-export async function issuePost(id: string, root = agentDirectory()): Promise<{ readonly title: string; readonly feed: string; readonly feedName: string; readonly url?: string; readonly text: string; readonly whole: true }> {
+export async function issuePost(id: string, root = agentDirectory()): Promise<{ readonly title: string; readonly feed: string; readonly feedName: string; readonly url?: string; readonly text: string }> {
   const work = await readWork(id, root);
   if (!work) throw new LibraryRequestError("That is not in your library", 404);
   if (work.kind === "book") throw new LibraryRequestError("A book is too long for one story of the issue. Retell it instead.");
   if (work.units === 0) throw new LibraryRequestError(work.status === "error" ? "Its text could not be read, so it cannot join the issue." : "Its text is still being read. Try again in a moment.", 409);
   const url = /^https?:\/\//i.test(work.origin) ? work.origin : undefined;
   const site = url ? new URL(url).hostname.replace(/^(?:www|m)\./, "") : "Your library";
-  return { title: work.title, feed: "", feedName: work.author || site, ...(url ? { url } : {}), text: (await readUnits(id, root)).join("\n\n"), whole: true };
+  return { title: work.title, feed: "", feedName: work.author || site, ...(url ? { url } : {}), text: (await readUnits(id, root)).join("\n\n") };
 }
 
 /** The listener is about to hear this story, so it and the few after it are written next. */
@@ -1678,8 +1629,6 @@ async function ask(instructions: string, prompt: string): Promise<string> {
     }
   }
 }
-
-const NARRATOR = "You tell what is in books, articles and talks aloud, for the ear: connected, concrete and faithful to the text. You answer with the telling only.";
 
 /** One model call's worth of work. Answers whether there is more to do. */
 async function stepWork(id: string, root: string): Promise<boolean> {
@@ -1834,29 +1783,11 @@ async function writeStory(work: Work, at: number, units: readonly string[], root
       (book) => (typeof book.style === "string" ? book.style : ""),
       () => "",
     );
-    const first = splitTelling(await ask(NARRATOR, retellPrompt(work, story, passage, { style })));
+    const first = splitTelling(await tellWhole(ask, storyTelling(work, story, passage, { style })));
     told = first.spoken;
     takeaway = first.takeaway;
     answered = told !== "";
     if (answered) by = lastModel();
-    const most = tellingLimit(passage);
-    const count = told ? told.split(/\s+/).length : 0;
-    // A telling that ran long kept too much. It is told once more, shorter, from itself.
-    if (count > most * 1.1) {
-      const again = splitTelling(
-        await ask(
-          NARRATOR,
-          [
-            `This telling runs to ${count} words, and it must be ${most} at most. Tell it again from the top in ${Math.round(most * 0.8)} to ${most} words.`,
-            "Keep the one thread, or the whole method with every step, and the details that carry it. Cut side matters whole instead of squeezing them in. Keep it flowing, each sentence growing out of the one before, with an opening that sets the scene and an ending that lands.",
-            "Add nothing that is not here. Never speak as I or we. Answer with the telling only, and no line to remember after it.",
-            "",
-            told,
-          ].join("\n"),
-        ).catch(() => ""),
-      ).spoken;
-      if (again && again.split(/\s+/).length < count) told = again;
-    }
   } catch (error: unknown) {
     if (!(error instanceof ModelDown)) throw error;
     // One story the model fails on must not hold up the rest. Two failures in a row mean the model is away.
@@ -1912,8 +1843,7 @@ function cleanSpoken(answer: string): string {
     .replace(/^\s*#+\s.*$/gm, "")
     .replace(/\*\*/g, "")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 6_000);
+    .trim();
 }
 
 async function videoTitle(url: string): Promise<{ readonly title: string; readonly author?: string }> {

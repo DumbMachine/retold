@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { parseFeed, type AnyFeed } from "feedsmith";
 
-import { excerpt, fillItemText, FULL_TEXT_MIN, plainArticle, type RawFeedItem } from "./article.ts";
+import { cutShort, excerpt, fillItemText, FULL_TEXT_MIN, plainArticle, type RawFeedItem } from "./article.ts";
 import {
   FEED_TIMEOUT_MS,
   emptyStoredFeed,
@@ -654,7 +654,7 @@ const fillTried = new Map<string, string>();
 
 function resumeArticleFill(id: string, stored: StoredFeed): void {
   const document = stored.document;
-  if (!document || !document.items.some((item) => !item.body && item.link)) return;
+  if (!document || !document.items.some((item) => item.link && (!item.body || cutShort(item.body)))) return;
   const key = refreshKey(id);
   const mark = stored.bodyHash ?? "";
   if (fillTried.get(key) === mark || busy(id)) return;

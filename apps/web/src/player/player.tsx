@@ -10,7 +10,7 @@ import { FeedCover, useFeedHome } from "@/feed-cover";
 import { useHoverCapable } from "@/lib/hooks/use-hover-capable";
 import { aheadMode, onAheadMode } from "@/player/prepare";
 import { Scrubber } from "@/player/scrubber";
-import { SpeechCancelled, audioFor, dropRecording, isLiveSpeech, liveAddress, requestSpeech, speechProblem, spokenText, type SpeechProgress } from "@/player/speech";
+import { FEED_LIMIT, SPOKEN_LIMIT, SpeechCancelled, audioFor, dropRecording, isLiveSpeech, liveAddress, requestSpeech, speechProblem, spokenText, type SpeechProgress } from "@/player/speech";
 import { go } from "@/router";
 import { HEARD_SHARE, clearPlaces, hasPassed, heardKey, passPlaylist, placeOf, setHeard, setPlace } from "@/triage";
 import { Cover, IconButton, PlayButton, type CoverKind, type PlayState, LikeButton } from "@/ui";
@@ -405,14 +405,14 @@ export function PlayerProvider({ children }: { readonly children: ReactNode }) {
       if (token !== tokenRef.current) return;
       const live = !current.audio && isLiveSpeech(url);
       liveRef.current = live;
-      if (live && canFeedAudio()) {
+      if (live && canFeedAudio() && current.spoken.length <= FEED_LIMIT) {
         const opened = { stop: new AbortController(), url: null as string | null };
         feed.current = opened;
         setProgress({ kind: "speak", done: 0, total: 0 });
         opened.url = await feedAudio(audio, current.spoken, opened.stop.signal);
         if (token !== tokenRef.current) return;
       } else if (live && startAt <= 0) {
-        // This browser cannot be handed audio piece by piece. It plays the recording from an address as it arrives.
+        // This browser cannot be handed audio piece by piece, or the text is too long for that. It plays the recording from an address as it arrives.
         setProgress({ kind: "speak", done: 0, total: 0 });
         estimateRef.current = current.spoken.length * speechPace();
         const address = await liveAddress(current.spoken, control.signal);
@@ -1579,7 +1579,7 @@ function readStoredPosition(cursor: number): { readonly currentTime: number; rea
 
 function trackFrom(value: unknown): Track | null {
   if (!isRecord(value)) return null;
-  if (!shortText(value.feedId, 80) || !shortText(value.title, 500) || !shortText(value.spoken, 20_000) || !shortText(value.feedName, 120)) {
+  if (!shortText(value.feedId, 80) || !shortText(value.title, 500) || !shortText(value.spoken, SPOKEN_LIMIT) || !shortText(value.feedName, 120)) {
     return null;
   }
   if (typeof value.index !== "number" || !Number.isInteger(value.index) || value.index < 0) return null;

@@ -161,7 +161,7 @@ export function BriefPage() {
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="t-row text-base">{band.name}</h3>
                   <span className="t-meta shrink-0">
-                    {band.depth === "deep" ? "A few long stories" : "Many short stories"} · {band.feeds.length} {band.feeds.length === 1 ? "feed" : "feeds"}
+                    {band.depth === "deep" ? "Up to 3 stories" : "Up to 6 stories"} · {band.feeds.length} {band.feeds.length === 1 ? "feed" : "feeds"}
                     {before && !was ? <span className="ml-2 font-semibold text-pen-ink">new</span> : null}
                   </span>
                 </div>

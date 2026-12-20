@@ -5,7 +5,13 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { addFile, cutPrompt, kindOf, nextStory, outlinePrompt, parseCut, parseOverview, parseParts, passageOf, plainCut, progressOf, readPassageRange, readWork, renameWork, resumeWork, retellPrompt, roughOf, saneTitle, seams, splitTelling, summaryOf, titleFromName, headingIn, lengthsOf, detailOf, median, nextStudy, parseStudy, stagesOf, steadyLeft, studyGroups, studyPrompt, unitsFrom, windowEnd, wantStory, youtubeId, type Work, postText, sameAddressKey, readingStep, videoPageTitle, issuePost, retellEstimate, retellWork, setRetelling } from "./library.ts";
+import { addFile, cutPrompt, kindOf, nextStory, outlinePrompt, parseCut, parseOverview, parseParts, passageOf, plainCut, progressOf, readPassageRange, readWork, renameWork, resumeWork, roughOf, saneTitle, seams, splitTelling, summaryOf, titleFromName, headingIn, lengthsOf, detailOf, median, nextStudy, parseStudy, stagesOf, steadyLeft, studyGroups, storyTelling, studyPrompt, windowEnd, wantStory, youtubeId, type Work, postText, sameAddressKey, readingStep, videoPageTitle, issuePost, retellEstimate, retellWork, setRetelling } from "./library.ts";
+import { passesOf, tellPrompt, unitsFrom } from "./telling.ts";
+
+const promptOf = (...args: Parameters<typeof storyTelling>) => {
+  const job = storyTelling(...args);
+  return tellPrompt(job, passesOf(job.sources), 0, "");
+};
 
 const sentence = "The quick brown fox jumps over the lazy dog and then rests for a while under the old oak tree. ";
 
@@ -63,7 +69,8 @@ test("cuts are kept in order, inside the window, without overlap", () => {
     found?.cuts.map((cut) => [cut.from, cut.to, cut.title]),
     [
       [10, 15, "First"],
-      [16, 20, "Second"],
+      // Units 21 to 29 were neither in a story nor skipped, so they are not lost.
+      [16, 29, "Second"],
     ],
   );
   // The unfinished story is cut again with what follows it.
@@ -85,7 +92,18 @@ test("the last window keeps its final story and a long story is divided", () => 
 });
 
 test("an open mark that does not move forward is ignored", () => {
-  assert.equal(parseCut(JSON.stringify({ stories: [], open: 5 }), 5, 20, false)?.next, 20);
+  assert.equal(parseCut(JSON.stringify({ stories: [], skip: [{ from: 5, to: 19 }], open: 5 }), 5, 20, false)?.next, 20);
+});
+
+test("no unit is lost between stories unless it was said to be skipped", () => {
+  const answer = { stories: [{ from: 3, to: 6, title: "One", about: "" }, { from: 10, to: 12, title: "Two", about: "" }], skip: [{ from: 0, to: 1 }, { from: 14, to: 19 }] };
+  // Unit 2 was forgotten before the first story, 7 to 9 between the two, and 13 after the last.
+  assert.deepEqual(parseCut(JSON.stringify(answer), 0, 20, true)?.cuts.map((cut) => [cut.from, cut.to]), [[2, 9], [10, 13]]);
+  assert.deepEqual(parseCut(JSON.stringify({ stories: answer.stories }), 0, 20, true)?.cuts.map((cut) => [cut.from, cut.to]), [[0, 9], [10, 19]]);
+  // What is left open is for the next window, and no stories with nothing skipped is not an answer.
+  const open = parseCut(JSON.stringify({ ...answer, skip: [], open: 15 }), 0, 20, false);
+  assert.deepEqual([open?.cuts.at(-1)?.to, open?.next], [14, 15]);
+  assert.equal(parseCut(JSON.stringify({ stories: [] }), 0, 20, true), undefined);
 });
 
 test("with no model the text is cut evenly and named by how it begins", () => {
@@ -100,12 +118,12 @@ test("with no model the text is cut evenly and named by how it begins", () => {
 
 test("a passage is its units, and the retelling is asked to stay inside it", () => {
   assert.equal(passageOf(["a", "b", "c", "d"], { from: 1, to: 2 }), "b\n\nc");
-  const prompt = retellPrompt({ title: "On War", kind: "book" }, { title: "Friction", about: "Why plans fail." }, "PASSAGE", { style: "Numbers first." });
-  assert.match(prompt, /This is not a summary/);
-  assert.match(prompt, /nothing that is not in it/);
+  const prompt = promptOf({ title: "On War", kind: "book" }, { title: "Friction", about: "Why plans fail." }, "PASSAGE", { style: "Numbers first." });
+  assert.match(prompt, /"On War"[^]*It is "Friction"\. Why plans fail\./);
+  assert.match(prompt, /Retell all of it[^]*This is not a summary/);
   // Nothing is said about who is listening, and a passage that teaches is taught in full.
-  assert.match(prompt, /You know nothing about the listener/);
-  assert.match(prompt, /every step or part in the writer's order/);
+  assert.match(prompt, /You know nothing about who is listening/);
+  assert.match(prompt, /give every step in order with the writer's own example/);
   assert.match(prompt, /Numbers first\./);
   assert.match(prompt, /PASSAGE$/);
 });
@@ -271,6 +289,7 @@ test("a long text is cut, outlined and written, and a model that stops answering
   process.env.HELLO_AGENT_DIR = root;
   const order: string[] = [];
   let down = false;
+  let wentDown = false;
   let refuse = "";
   seams.wait = 1;
   seams.ask = async ({ prompt }) => {
@@ -289,9 +308,11 @@ test("a long text is cut, outlined and written, and a model that stops answering
       const count = Number(/Below are stories 0 to (\d+)/.exec(prompt)?.[1]) + 1;
       return JSON.stringify({ summary: "A long text about a fox.", people: [{ name: "The fox", who: "It jumps." }], ideas: [], parts: [{ first: 0, title: "One", remember: ["The fox jumps over the dog.", "x"] }, { first: Math.floor(count / 2), title: "Two" }] });
     }
-    const title = /This part is "([^"]+)"/.exec(prompt)?.[1] ?? "?";
+    const title = /It is "([^"]+)"\./.exec(prompt)?.[1] ?? "?";
     if (title === refuse) throw new Error("The agent did not answer (model_error)");
     order.push(title);
+    // It goes away after the first story told once the outline is done, so how fast this runs does not matter.
+    if (!wentDown && order.includes("outline")) down = wentDown = true;
     return `Told: ${title}.\nTAKEAWAY: The fox always clears the dog in ${title}.`;
   };
   try {
@@ -312,8 +333,7 @@ test("a long text is cut, outlined and written, and a model that stops answering
     assert.equal(cut.parts?.[1]?.last, cut.stories.length - 1);
     assert.equal(cut.overview?.summary, "A long text about a fox.");
 
-    // The model goes away: the work pauses with what it has, and says why.
-    down = true;
+    // The model went away: the work pauses with what it has, and says why.
     const paused = await settled(added.id, root, (work) => work.status === "paused");
     assert.equal(paused.error, "The model is at its rate limit.");
     assert.ok((paused.retryAt ?? 0) > Date.now());
@@ -339,7 +359,7 @@ test("a long text is cut, outlined and written, and a model that stops answering
     Object.assign(seams, { ask: before.ask, wait: before.wait });
     if (before.dir === undefined) delete process.env.HELLO_AGENT_DIR;
     else process.env.HELLO_AGENT_DIR = before.dir;
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -352,7 +372,7 @@ test("the line to remember is split from the telling, however the model wrote it
   assert.deepEqual(splitTelling("TAKEAWAY: The whole answer came as one line."), { spoken: "The whole answer came as one line." });
   // The word inside a sentence is not the mark.
   assert.equal(splitTelling("The takeaway was plain to him: sell more.").takeaway, undefined);
-  assert.match(retellPrompt({ title: "T", kind: "book" }, { title: "S", about: "" }, "Passage.", {}), /write "TAKEAWAY:" followed by one sentence/);
+  assert.match(promptOf({ title: "T", kind: "book" }, { title: "S", about: "" }, "Passage.", {}), /write "TAKEAWAY:" followed by one sentence/);
 });
 
 test("text not yet cut can be heard as even passages, and they go as the text is cut", async () => {
@@ -537,7 +557,7 @@ test("nothing is asked of the model until Retell is pressed, and turning it off 
       for (let from = Number(window[1]); from <= Number(window[2]); from += 5) stories.push({ from, to: Math.min(Number(window[2]), from + 4), title: `From ${from}`, about: "What it is." });
       return JSON.stringify({ stories, open: null });
     }
-    return /This part is/.test(prompt) ? "Told.\nTAKEAWAY: The fox always clears the dog." : "{}";
+    return /Retell all of it/.test(prompt) ? "Told.\nTAKEAWAY: The fox always clears the dog." : "{}";
   };
   try {
     const added = await addFile("resting.txt", Buffer.from(Array.from({ length: 30 }, () => sentence.repeat(8)).join("\n\n")), root);
@@ -574,15 +594,17 @@ test("nothing is asked of the model until Retell is pressed, and turning it off 
   }
 });
 
-test("the estimate is near what a book of that length has really taken", () => {
-  // Measured on a book of 616,420 characters: 177 calls and about 635,000 tokens.
+test("the estimate counts all of the text being told", () => {
+  // A book of 616,420 characters was cut into 142 stories. All of it is read twice and told at about its own length.
   const book = retellEstimate({ stories: [], chars: 616_420, cutTo: 0, units: 806 });
   assert.ok(book.calls > 150 && book.calls < 210, `${book.calls} calls`);
-  assert.ok(book.tokens > 540_000 && book.tokens < 730_000, `${book.tokens} tokens`);
-  // An article of 15,833 characters: 7 calls and about 18,000 tokens.
+  assert.ok(book.tokens > 800_000 && book.tokens < 1_050_000, `${book.tokens} tokens`);
   const article = retellEstimate({ stories: [], chars: 15_833, cutTo: 0, units: 23 });
   assert.ok(article.calls >= 5 && article.calls <= 9, `${article.calls} calls`);
-  assert.ok(article.tokens > 13_000 && article.tokens < 24_000, `${article.tokens} tokens`);
+  assert.ok(article.tokens > 18_000 && article.tokens < 30_000, `${article.tokens} tokens`);
+  // A story longer than one pass takes more than one call.
+  const long = { ...story(0), chars: 30_000 };
+  assert.equal(retellEstimate({ stories: [long], chars: 30_000, cutTo: null, units: 40 }).calls, 4);
 });
 
 test("an article joins the daily issue whole, and a book does not", async () => {

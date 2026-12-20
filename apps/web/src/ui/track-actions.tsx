@@ -163,7 +163,7 @@ function addToIssue(track: Track, url: string | undefined): void {
   sendToIssue({ title: track.title, text: track.spoken, feed: track.feedId, feedName: track.feedName, ...(url ? { url } : {}) });
 }
 
-/** An article or a video of the library, told as one short story of today's issue. */
+/** An article or a video of the library, told as one story of today's issue. */
 export function addWorkToIssue(id: string): void {
   sendToIssue({ work: id });
 }

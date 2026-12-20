@@ -3,12 +3,12 @@ import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/p
 import path from "node:path";
 
 import { agentDirectory, listFeedSources, readFeed } from "./feeds.ts";
-import { recordingIdentity, speechText, type Voice } from "./tts.ts";
+import { recordingIdentity, speechText, SPOKEN_LIMIT, type Voice } from "./tts.ts";
 
 const RETENTION_LIMIT = 3650;
 const MIN_AUDIO_BYTES = 44;
-// A spoken article is several minutes of 24 kHz audio. 24 MB covers that wav.
-export const MAX_SPEECH_BYTES = 24_000_000;
+/** Room for the longest text that can be spoken. The voice makes about a thousand bytes of mp3 a character. */
+export const MAX_SPEECH_BYTES = SPOKEN_LIMIT * 1_500;
 const AUDIO_NAME = /^[a-f0-9]{64}\.(?:wav|mp3)$/;
 const PARTIAL_NAME = /^[a-f0-9]{64}\.(?:wav|mp3)\.partial$/;
 

@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { askAside, modelFailure, modelStatus, modelTrouble, type AskCost } from "./agent.ts";
 import { afterBands } from "./bands.ts";
+import { SPOKEN_LIMIT } from "./tts.ts";
 import { agentDirectory } from "./feeds.ts";
 
 /**
@@ -16,7 +17,6 @@ import { agentDirectory } from "./feeds.ts";
 /** Part of the key. Raise it when the prompts change enough that old scenes should be made again. */
 export const VISUALS_VERSION = "9";
 const SCENE_BYTES_MAX = 24_000;
-const TEXT_MAX = 24_000;
 const CONTEXT_MAX = 16_000;
 /** One answer carries every scene of a text, so it is given longer than a single drawing would be. */
 const DRAW_MS = 240_000;
@@ -153,14 +153,15 @@ export function visualsKey(text: string): string {
 }
 
 function spokenOf(text: string): string {
-  return text.replace(/\s+/g, " ").trim().slice(0, TEXT_MAX);
+  return text.replace(/\s+/g, " ").trim().slice(0, SPOKEN_LIMIT);
 }
 
 /** How many scenes a text of this length gets. */
 export function sceneCount(text: string): { readonly least: number; readonly most: number } {
   if (text.length < 900) return { least: 2, most: 3 };
   if (text.length < 2200) return { least: 3, most: 4 };
-  return { least: 4, most: 6 };
+  if (text.length < 6_000) return { least: 4, most: 6 };
+  return { least: 6, most: 8 };
 }
 
 const BRIEF = [

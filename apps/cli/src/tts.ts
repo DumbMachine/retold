@@ -69,9 +69,10 @@ export function recordingIdentity(voice: Voice): string {
 }
 
 // Keep this in step with spokenText in apps/web/src/player/speech.ts. An
-// article is spoken in pieces and plays while it is spoken, so the limit is
-// about twenty minutes of audio, which is what one saved recording may hold.
-export const SPOKEN_LIMIT = 20_000;
+// article is spoken in pieces and plays while it is spoken, so it is read to
+// its end however long it is. This is about three and a half hours of audio:
+// it keeps a mistake, such as a whole site in one post, from being recorded.
+export const SPOKEN_LIMIT = 200_000;
 
 export function speechText(input: string, limit = SPOKEN_LIMIT): string {
   const text = normalizeSpeech(input, limit);

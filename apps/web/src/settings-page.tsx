@@ -416,7 +416,7 @@ function RetellingSection() {
   return (
     <section className="flex flex-col gap-2" data-ui="retelling" id="retelling">
       <h2 className="t-section">What to retell</h2>
-      <p className="t-meta">Retelling turns a text into short stories for the ear. The AI reads all of it twice, so a long book takes hundreds of calls. This is about your Library; the daily issue is still written from your feeds.</p>
+      <p className="t-meta">Retelling tells all of a text as stories for the ear. The AI reads all of it twice, so a long book takes hundreds of calls. This is about your Library; the daily issue is still written from your feeds.</p>
       {mode ? (
         <>
           <div className="flex flex-wrap gap-2" role="group" aria-label="What to retell">

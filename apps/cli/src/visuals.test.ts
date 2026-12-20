@@ -239,6 +239,7 @@ test("longer texts get more scenes, six at most", () => {
   assert.deepEqual(sceneCount("x".repeat(500)), { least: 2, most: 3 });
   assert.deepEqual(sceneCount("x".repeat(1500)), { least: 3, most: 4 });
   assert.deepEqual(sceneCount("x".repeat(3000)), { least: 4, most: 6 });
+  assert.deepEqual(sceneCount("x".repeat(9000)), { least: 6, most: 8 });
 });
 
 test("one prompt asks for every scene, and carries the text, the source material, the kit and the rule on words", () => {

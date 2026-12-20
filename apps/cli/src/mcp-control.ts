@@ -25,13 +25,14 @@ import { askPage } from "./remote.ts";
 import { readRetelling, RETELLING } from "./retelling.ts";
 import { warmVoice } from "./speak.ts";
 import { resolveVoice, speechLibrary, updateSpeechSettings } from "./speech.ts";
+import { SPOKEN_LIMIT } from "./tts.ts";
 import { forgetVisuals, requestVisuals } from "./visuals.ts";
 
 const id = z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(60);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const storyId = z.string().trim().min(1).max(40);
 const title = z.string().trim().min(1).max(160);
-const spoken = z.string().trim().min(1).max(20_000);
+const spoken = z.string().trim().min(1).max(SPOKEN_LIMIT);
 const number = z.number().int().positive();
 const sources = z.array(z.object({ title: z.string().trim().min(1).max(200), url: z.string().trim().url().max(2_000).optional() })).max(12);
 
@@ -240,7 +241,7 @@ export function registerControlTools(server: McpServer, options: { readonly loca
 
   server.registerTool(
     "add_to_issue",
-    { title: "Add to today's issue", description: "Have something told as one short story in today's issue: a followed feed's post, by feed id and the index from read_feed, or an article or video of the library, by work id. A book is too long for it.", inputSchema: z.object({ feed: id.optional(), index: z.number().int().nonnegative().optional(), work: id.optional() }) },
+    { title: "Add to today's issue", description: "Have something told as one story in today's issue: a followed feed's post, by feed id and the index from read_feed, or an article or video of the library, by work id. A book is too long for it.", inputSchema: z.object({ feed: id.optional(), index: z.number().int().nonnegative().optional(), work: id.optional() }) },
     async (args) =>
       attempt(async () => {
         if (args.work) {
@@ -418,7 +419,7 @@ export function registerControlTools(server: McpServer, options: { readonly loca
     {
       title: "Retell a work",
       description:
-        "Have something in the library cut into short stories and retold for the ear by the app's model, from the start or from where it was left. It costs a call for every story, hundreds for a book: without confirm it only says about how many calls and tokens it would take. Tell the reader that and pass confirm only when they asked for this one to be retold. What is not retold plays in its original words.",
+        "Have something in the library cut into stories and retold whole for the ear by the app's model, from the start or from where it was left. It costs a call for every story, hundreds for a book: without confirm it only says about how many calls and tokens it would take. Tell the reader that and pass confirm only when they asked for this one to be retold. What is not retold plays in its original words.",
       inputSchema: z.object({ id, confirm: z.boolean().optional() }),
     },
     async (args) =>

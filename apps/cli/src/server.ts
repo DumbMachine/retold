@@ -1341,7 +1341,7 @@ async function handleSpeech(request: IncomingMessage, response: ServerResponse, 
       let background = url.searchParams.get("bg") === "1";
       let address = false;
       if (request.method === "POST") {
-        const raw = await readRaw(request, 400_000, new SpeechError("That text is too long to speak.", 413));
+        const raw = await readRaw(request, 1_000_000, new SpeechError("That text is too long to speak.", 413));
         let body: unknown = null;
         try {
           body = JSON.parse(raw.toString("utf8")) as unknown;
@@ -1508,7 +1508,7 @@ async function handleVisuals(request: IncomingMessage, response: ServerResponse,
         sendJson(response, 405, { error: "Use POST" });
         return true;
       }
-      const raw = await readRaw(request, 200_000, new VisualsRequestError("That text is too long", 413));
+      const raw = await readRaw(request, 1_000_000, new VisualsRequestError("That text is too long", 413));
       let body: unknown;
       try {
         body = JSON.parse(raw.toString("utf8"));

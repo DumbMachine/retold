@@ -9,7 +9,8 @@ import { agentDirectory } from "./feeds.ts";
 const ARTICLE_LIMIT = 4_000;
 const PROMPT_LIMIT = 4_000;
 const RUN_TIMEOUT_MS = 8 * 60 * 1000;
-const PAGE_LIMIT = 6_000;
+/** A page is read whole. Past this it would crowd everything else out of the chat, and the reader of it is told it goes on. */
+const PAGE_LIMIT = 120_000;
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export class PlaylistRequestError extends Error {
@@ -234,7 +235,7 @@ export function publishPlaylist(
 export async function readPlaylistPage(url: string): Promise<string> {
   const text = await readPage(url, path.join(agentDirectory(), "articles"));
   if (!text) throw new PlaylistRequestError("Could not read that page", 502);
-  return text.length > PAGE_LIMIT ? `${text.slice(0, PAGE_LIMIT).trimEnd()}…` : text;
+  return text.length > PAGE_LIMIT ? `${text.slice(0, PAGE_LIMIT).trimEnd()}\n\n[The page goes on past here. Add it to the library to hear all of it.]` : text;
 }
 
 async function insertPlaylist(

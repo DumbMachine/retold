@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -17,8 +17,11 @@ import {
   saveSection,
   sectionsOf,
   storyLimit,
-  storyPrompt,
-  storyRoom,
+  storyTelling,
+  dayKey,
+  readDay,
+  runDueBands,
+  seams,
   updateBrief,
   parseFiling,
   parsePicks,
@@ -31,6 +34,14 @@ import {
   type Band,
   type BandBook,
 } from "./bands.ts";
+import { emptyStoredFeed, writeStoredFeed } from "./feed-store.ts";
+import { passesOf, tellPrompt } from "./telling.ts";
+
+const promptsOf = (...args: Parameters<typeof storyTelling>) => {
+  const job = storyTelling(...args);
+  const passes = passesOf(job.sources);
+  return passes.map((_, at) => tellPrompt(job, passes, at, "Told."));
+};
 
 const industry: Band = { id: "industry", name: "Industry", is: "Enterprise AI platforms.", isNot: "Funding rounds.", depth: "brief", feeds: ["tc"] };
 const rivals: Band = { id: "rivals", name: "Competitors", is: "What rival products shipped.", isNot: "", depth: "deep", feeds: ["zap"] };
@@ -93,33 +104,30 @@ test("the triage prompt carries the edges and the other sections, and never who 
   assert.match(prompt, /0\. \[tc\] \(blurb\) Told/);
 });
 
-test("something of the library is told from all of it, and a post from how it begins", () => {
-  const text = `${"a".repeat(20_000)}THE END`;
-  const post = { feed: "", feedName: "A", key: "k", title: "T", text };
-  const pick = { title: "T", items: [0], why: "" };
-  assert.match(storyPrompt(book, industry, pick, [{ ...post, whole: true }]), /THE END/);
-  assert.doesNotMatch(storyPrompt(book, industry, pick, [post]), /THE END/);
-});
-
-test("a story is as long as its posts have something to tell", () => {
-  const post = (chars: number) => ({ feed: "a", feedName: "A", key: "k", title: "T", text: "a".repeat(chars) });
-  const pick = { title: "T", items: [0], why: "" };
-  assert.match(storyPrompt(book, industry, pick, [post(220)]), /only a line or two[^]*Write 42 to 70 words/);
-  const full = storyPrompt(book, { ...industry, depth: "brief" }, pick, [post(6_300)]);
-  assert.match(full, /This is not a summary[^]*Write 216 to 360 words/);
-  // Two posts about one event are told from both.
-  assert.match(storyPrompt(book, { ...industry, depth: "brief" }, { ...pick, items: [0, 1] }, [post(1_500), post(1_500)]), /Write 156 to 260 words/);
-  for (const chars of [0, 1_000, 4_000, 40_000]) assert.ok(storyRoom(chars, "deep").most >= storyRoom(chars, "brief").most);
-  assert.match(triagePrompt(book, industry, [post(220), post(6_300)]), /0\. \[a\] \(blurb\) T[^]*1\. \[a\] T/);
+test("a story is told from all of every post it was picked from", () => {
+  const post = (name: string, chars: number) => ({ feed: name, feedName: name, key: name, title: `Post ${name}`, text: `${`Start of ${name}. `}${"It went on and on. ".repeat(chars / 19)}END OF ${name}.` });
+  const pick = { title: "T", items: [0, 1], why: "" };
+  const prompts = promptsOf(book, pick, [post("short", 2_000), post("long", 40_000)]);
+  assert.ok(prompts.length > 1);
+  assert.match(prompts.join("\n"), /END OF long/);
+  assert.match(prompts.join("\n"), /END OF short/);
+  assert.match(promptsOf(book, { ...pick, items: [0] }, [{ ...post("HN", 700), link: "https://www.example.org/a" }])[0] ?? "", /From HN, the page is on example\.org: Post HN/);
+  // The fullest post leads and the other adds to it. No prompt gives a number of words to keep to.
+  assert.match(prompts[0] ?? "", /Start of long/);
+  assert.match(prompts[0] ?? "", /more than one report on the same event/);
+  for (const prompt of prompts) assert.doesNotMatch(prompt, /Write \d+|\d+ words/);
+  const blurb = { feed: "a", feedName: "A", key: "k", title: "T", text: "One line." };
+  assert.match(promptsOf(book, { ...pick, items: [0] }, [blurb])[0] ?? "", /only a line or two here/);
+  assert.match(triagePrompt(book, industry, [blurb, post("long", 6_300)]), /0\. \[a\] \(blurb\) T[^]*1\. \[long\] Post long/);
 });
 
 test("no prompt is told who the listener is, and a story is told without a lesson for them", () => {
   const candidates = gatherCandidates(feeds(), new Set(), now);
   const styled = { ...book, style: "Numbers first." };
-  const story = storyPrompt(styled, rivals, { title: "x", items: [2], why: "" }, candidates);
+  const story = promptsOf(styled, { title: "x", items: [2], why: "" }, candidates)[0] ?? "";
   assert.match(story, /How stories are told here: Numbers first\./);
-  assert.match(story, /Never address the listener/);
-  for (const prompt of [story, storyPrompt(styled, industry, { title: "x", items: [0], why: "" }, candidates), edgesPrompt(styled, "Too long.", {}), filePrompt(styled, { name: "Zapier", titles: [] })]) {
+  assert.match(story, /never address them/);
+  for (const prompt of [story, promptsOf(styled, { title: "x", items: [0], why: "" }, candidates)[0] ?? "", edgesPrompt(styled, "Too long.", {}), filePrompt(styled, { name: "Zapier", titles: [] })]) {
     assert.doesNotMatch(prompt, /I run an agent platform|Listener:|The reader:|listener's position|matters to the listener/);
   }
 });
@@ -220,4 +228,57 @@ test("a followed source is filed only under a section the reader has", () => {
   assert.deepEqual(parseFiling('{"section":null,"why":"Too general."}', book), { section: null, why: "Too general." });
   assert.equal(parseFiling('{"section":"sports","why":"x"}', book), undefined);
   assert.equal(parseFiling("no json", book), undefined);
+});
+
+test("an issue that stops partway goes on from the story it stopped at", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "hello-bands-"));
+  const before = { dir: process.env.HELLO_AGENT_DIR, ...seams };
+  process.env.HELLO_AGENT_DIR = root;
+  const told: string[] = [];
+  let picked = 0;
+  let down = true;
+  Object.assign(seams, {
+    waits: [],
+    ask: async ({ prompt }: { prompt: string }) => {
+      if (/^Section:/.test(prompt)) {
+        picked += 1;
+        return JSON.stringify({ stories: [0, 1, 2].map((item) => ({ title: `S${item}`, items: [item], why: "New." })) });
+      }
+      const name = /: (Post \d)\n/.exec(prompt)?.[1] ?? "?";
+      if (down && told.length === 1) throw new Error("The agent did not answer (rate limit)");
+      told.push(name);
+      return `${name}\n\nThe story of ${name}.`;
+    },
+  });
+  const day = dayKey();
+  const settled = async () => {
+    for (let tries = 0; tries < 200; tries += 1) {
+      const made = await readDay("everything", day, root);
+      if (made && made.status !== "running") return made;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    throw new Error("the section did not settle");
+  };
+  try {
+    await writeFile(path.join(root, "feeds.json"), JSON.stringify({ feeds: [{ id: "blog", name: "Blog", url: "https://blog.example/feed", description: "" }] }));
+    const items = [1, 2, 3].map((at) => ({ title: `Post ${at}`, publishedAt: new Date(Date.now() - at * 60_000).toISOString(), body: "It happened, and then it went on happening. ".repeat(40) }));
+    await writeStoredFeed("blog", { ...emptyStoredFeed(), checkedAt: Date.now(), document: { id: "blog", name: "Blog", description: "", title: "Blog", items } }, root);
+    await runDueBands();
+    const stopped = await settled();
+    assert.deepEqual([stopped.status, stopped.away, stopped.stories.map((story) => story.title)], ["error", true, ["Post 1"]]);
+    down = false;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await runDueBands();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const done = await settled();
+    assert.deepEqual([done.status, done.read, done.stories.map((story) => story.title)], ["ready", 3, ["Post 1", "Post 2", "Post 3"]]);
+    // Chosen once, and no story told twice.
+    assert.equal(picked, 1);
+    assert.deepEqual(told, ["Post 1", "Post 2", "Post 3"]);
+  } finally {
+    Object.assign(seams, { ask: before.ask, waits: before.waits });
+    if (before.dir === undefined) delete process.env.HELLO_AGENT_DIR;
+    else process.env.HELLO_AGENT_DIR = before.dir;
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
 });

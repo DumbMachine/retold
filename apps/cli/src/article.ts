@@ -5,9 +5,9 @@ import path from "node:path";
 import { decodeHTML } from "entities";
 
 export const FULL_TEXT_MIN = 1_200;
-const BODY_LIMIT = 12_000;
-const HTML_LIMIT = 1_500_000;
-const FETCH_TIMEOUT_MS = 10_000;
+/** A download larger than this is not an article. It guards the program's memory: the text of a page is never cut. */
+const HTML_LIMIT = 12_000_000;
+const FETCH_TIMEOUT_MS = 20_000;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const WORKERS = 4;
 
@@ -70,13 +70,20 @@ export async function resolveItemText(
   const embedded = longer(fullText, blurbText);
   // A video's page has no text worth reading: what is said in it comes from its transcript, or not at all.
   const video = Boolean(link && /youtube\.com\/(?:watch|shorts)|youtu\.be\//.test(link));
-  const fetched = (fullText && fullText.length >= FULL_TEXT_MIN) || video ? undefined : await fetchArticle(link, options);
-  const body = capBody(longer(fetched, embedded));
+  const whole = fullText !== undefined && fullText.length >= FULL_TEXT_MIN && !cutShort(fullText);
+  const fetched = whole || video ? undefined : await fetchArticle(link, options);
+  const body = longer(fetched, embedded);
   const summary = excerpt(body ?? blurbText);
   return {
     ...(summary ? { summary } : {}),
     ...(body ? { body } : {}),
   };
+}
+
+/** Whether a text stops before its article does: a feed that sends the opening and a link, or a text an older version cut. */
+export function cutShort(text: string): boolean {
+  const end = text.trimEnd().slice(-160);
+  return /(?:\.\.\.|…|\[(?:\.\.\.|…)\])$/.test(end) || /(?:continue reading|read more|read the (?:rest|full|whole)\b[^.!?\n]*|keep reading)\W*$/i.test(end);
 }
 
 export function plainArticle(value: string | undefined): string | undefined {
@@ -94,18 +101,16 @@ export function plainArticle(value: string | undefined): string | undefined {
   return text.length > 0 ? text : undefined;
 }
 
+/** The text of a page's article, whole and in its own order: paragraphs, subheadings, lists, tables and code. */
 export function extractArticle(html: string): string | undefined {
-  const cleaned = stripRegions(
-    html
-      .replace(/<(script|style|noscript|svg|iframe)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
-      .replace(/<!--[\s\S]*?-->/g, " "),
-    ["nav", "header", "footer", "aside", "form"],
-  );
+  let cleaned = html.replace(/<(script|style|noscript|svg|iframe|template)\b[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ");
+  for (const tag of ["nav", "header", "footer", "aside", "button", "select", "form"]) cleaned = without(cleaned, tag);
   const region = longestRegion(cleaned, "article") ?? longestRegion(cleaned, "main");
-  const focused = region ? blocks(region) : "";
-  const page = blocks(cleaned);
-  const chosen = focused.length >= 400 ? focused : page.length > focused.length ? page : focused;
-  return chosen || plainArticle(region ?? cleaned);
+  const focused = region ? segments(region) : "";
+  if (focused.length >= 400) return focused;
+  const body = textHolder(cleaned);
+  const page = body ? segments(body) : "";
+  return (page.length > focused.length ? page : focused) || plainArticle(region ?? cleaned);
 }
 
 export function excerpt(value: string | undefined): string | undefined {
@@ -156,28 +161,148 @@ async function fetchArticleOnce(url: URL, options: ArticleOptions): Promise<stri
   if (!bytes) return undefined;
   const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   const text = /text\/plain/i.test(type) ? plainArticle(html) : extractArticle(html);
-  const body = capBody(text);
-  if (!body) return undefined;
-  await writeCache(options.cacheDir, url, body, options.now ?? Date.now());
-  return body;
+  if (!text) return undefined;
+  await writeCache(options.cacheDir, url, text, options.now ?? Date.now());
+  return text;
 }
 
-function blocks(html: string): string {
-  const parts: string[] = [];
-  for (const match of html.matchAll(/<(p|blockquote)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
-    const text = plainArticle(match[2])?.replace(/\s+/g, " ").trim();
-    if (!text || text.length < 40) continue;
-    parts.push(text);
+const TAG = /<(\/?)([a-z][a-z0-9]*)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+/** Where one run of text ends and the next begins. */
+const BLOCKS = new Set("p div section article main ul ol li dl dt dd h1 h2 h3 h4 h5 h6 blockquote pre table tr figure figcaption hr details summary".split(" "));
+/** Blocks that say what their text is, so a short one is still kept. A line in a bare div has to look like prose. */
+const NAMED = new Set("p li dt dd h2 h3 h4 h5 h6 blockquote pre tr figcaption summary".split(" "));
+/** Inside one of these a line of a few words is still an entry of its own. */
+const LISTED = new Set(["li", "dt", "dd", "tr", "blockquote"]);
+/** The title is the post's own, and is said before its text. */
+const UNSPOKEN = new Set(["h1"]);
+
+/**
+ * Reads the blocks of a page in order. Only what is plainly not the article is passed over: a line that is all links,
+ * a label of a few words that ends no sentence, and a heading with nothing under it.
+ */
+function segments(html: string): string {
+  const kept: { readonly level: number; readonly text: string }[] = [];
+  const open: string[] = [];
+  let held = "";
+  let linked = "";
+  let links = 0;
+  const flush = () => {
+    const text = plainArticle(held)?.replace(/\s+/g, " ").trim() ?? "";
+    const ofLinks = plainArticle(linked)?.replace(/\s+/g, " ").trim().length ?? 0;
+    held = "";
+    linked = "";
+    if (!text || !/[\p{L}\p{N}]/u.test(text) || open.some((tag) => UNSPOKEN.has(tag))) return;
+    const kind = [...open].reverse().find((tag) => NAMED.has(tag)) ?? "div";
+    const level = /^h[2-6]$/.test(kind) ? Number(kind[1]) : 0;
+    if (level === 0) {
+      if (ofLinks > text.length * 0.8) return;
+      const prose = text.length >= 40 || /[.!?:;…]["'”’)\]]*$/.test(text);
+      if (!prose && (kind === "p" || kind === "div" || kind === "figcaption") && !open.some((tag) => LISTED.has(tag))) return;
+      if (kind === "div" && !/[.!?:…]["'”’)\]]*$/.test(text)) return;
+    }
+    while (level > 0 && (kept.at(-1)?.level ?? 0) >= level) kept.pop();
+    kept.push({ level, text });
+  };
+  let from = 0;
+  for (const match of html.matchAll(TAG)) {
+    const text = html.slice(from, match.index);
+    held += text;
+    if (links > 0) linked += text;
+    from = match.index + match[0].length;
+    const closing = match[1] === "/";
+    const tag = (match[2] ?? "").toLowerCase();
+    if (tag === "a") {
+      links = closing ? Math.max(0, links - 1) : links + 1;
+    } else if (tag === "br") {
+      held += " ";
+    } else if (tag === "td" || tag === "th") {
+      if (!closing && held.trim()) held += ", ";
+    } else if (BLOCKS.has(tag)) {
+      flush();
+      const at = open.lastIndexOf(tag);
+      if (closing && at >= 0) open.length = at;
+      else if (!closing && tag !== "hr") {
+        // A paragraph, an item or a row left open ends where the next one begins.
+        if ((tag === "p" || tag === "tr") && open.at(-1) === tag) open.pop();
+        open.push(tag);
+      }
+    }
   }
-  return parts.join("\n\n");
+  held += html.slice(from);
+  flush();
+  while ((kept.at(-1)?.level ?? 0) > 0) kept.pop();
+  return kept.map((item) => item.text).join("\n\n");
 }
 
-function stripRegions(html: string, tags: readonly string[]): string {
-  let next = html;
-  for (const tag of tags) {
-    next = next.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?</${tag}>`, "gi"), " ");
+/** On a page that does not mark its article, the smallest element that holds nearly all of its paragraphs. */
+function textHolder(html: string): string | undefined {
+  const open: { readonly tag: string; readonly from: number; size: number }[] = [];
+  const closed: { readonly from: number; readonly to: number; readonly size: number }[] = [];
+  let total = 0;
+  for (const match of html.matchAll(TAG)) {
+    const tag = (match[2] ?? "").toLowerCase();
+    if (!/^(?:body|div|section|td|p)$/.test(tag)) continue;
+    const to = match.index + match[0].length;
+    if (match[1] !== "/") {
+      if (tag === "p" && open.at(-1)?.tag === "p") open.pop();
+      open.push({ tag, from: to, size: 0 });
+      continue;
+    }
+    const at = open.findLastIndex((item) => item.tag === tag);
+    const item = open[at];
+    if (!item) continue;
+    open.length = at;
+    if (tag === "p") {
+      const size = plainArticle(html.slice(item.from, match.index))?.length ?? 0;
+      if (size < 40) continue;
+      total += size;
+      for (const around of open) around.size += size;
+    } else closed.push({ from: item.from, to: match.index, size: item.size });
   }
-  return next;
+  if (total === 0) return undefined;
+  const holders = closed.filter((item) => item.size >= total * 0.85).sort((left, right) => left.to - left.from - (right.to - right.from));
+  return holders[0] ? html.slice(holders[0].from, holders[0].to) : html;
+}
+
+/** Every outermost element of one name, matched to its own closing tag, so one inside another does not end it early. */
+function regions(html: string, tag: string): { readonly from: number; readonly to: number; readonly end: number }[] {
+  const found: { from: number; to: number; end: number }[] = [];
+  const marks = [...html.matchAll(new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi"))];
+  for (let at = 0; at < marks.length; at += 1) {
+    const first = marks[at];
+    if (!first || first[1] === "/") continue;
+    let depth = 0;
+    let last = -1;
+    for (let next = at; next < marks.length; next += 1) {
+      depth += marks[next]?.[1] === "/" ? -1 : 1;
+      if (depth === 0) {
+        last = next;
+        break;
+      }
+    }
+    // One never closed is not a region. What it opened on is left as it is.
+    const close = marks[last];
+    if (!close) continue;
+    found.push({ from: first.index, to: close.index + close[0].length, end: close.index });
+    at = last;
+  }
+  return found;
+}
+
+/** The page without its menus and the like. One that holds most of the page's text is the page, whatever it is called. */
+function without(html: string, tag: string): string {
+  const found = regions(html, tag);
+  if (found.length === 0) return html;
+  const size = (part: string) => plainArticle(part)?.length ?? 0;
+  const whole = size(html);
+  let next = "";
+  let from = 0;
+  for (const item of found) {
+    if (size(html.slice(item.from, item.to)) > whole / 2) continue;
+    next += `${html.slice(from, item.from)} `;
+    from = item.to;
+  }
+  return next + html.slice(from);
 }
 
 function feedStub(value: string | undefined): boolean {
@@ -186,23 +311,9 @@ function feedStub(value: string | undefined): boolean {
 }
 
 function longestRegion(html: string, tag: string): string | undefined {
-  const pattern = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi");
-  let best: string | undefined;
-  for (const match of html.matchAll(pattern)) {
-    const inner = match[1];
-    if (!inner) continue;
-    if (!best || inner.length > best.length) best = inner;
-  }
-  return best;
-}
-
-function capBody(text: string | undefined): string | undefined {
-  if (!text) return undefined;
-  if (text.length <= BODY_LIMIT) return text;
-  const cut = text.slice(0, BODY_LIMIT);
-  const breakAt = cut.lastIndexOf("\n\n");
-  const chosen = breakAt > BODY_LIMIT * 0.6 ? cut.slice(0, breakAt) : cut;
-  return `${chosen.trim()}...`;
+  return regions(html, tag)
+    .map((item) => html.slice(html.indexOf(">", item.from) + 1, item.end))
+    .sort((left, right) => right.length - left.length)[0];
 }
 
 function longer(left: string | undefined, right: string | undefined): string | undefined {
@@ -279,7 +390,7 @@ async function writeCache(directory: string, url: URL, text: string, now: number
 
 function cachePath(directory: string, url: URL): string {
   const name = createHash("sha256").update(url.toString()).digest("hex");
-  return path.join(directory, `${name}.v2.json`);
+  return path.join(directory, `${name}.v3.json`);
 }
 
 function decodeEntities(value: string): string {

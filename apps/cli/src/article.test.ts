@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 
-import { extractArticle, resolveItemText } from "./article.ts";
+import { cutShort, extractArticle, resolveItemText } from "./article.ts";
 import { readFeed } from "./feeds.ts";
 import { speechText } from "./tts.ts";
 
@@ -139,15 +139,64 @@ test("a feed item stores the fetched article", async () => {
   }
 });
 
-test("speech uses the article and stops on a sentence", () => {
-  const long = `  The night was clear. ${"The stars were sharp. ".repeat(1_200)}`;
+test("speech reads an article to its end", () => {
+  const long = `  The night was clear. ${"The stars were sharp. ".repeat(3_000)}That was the end.`;
   const spoken = speechText(long);
-  if (spoken.length > 20_000 || spoken.length < 12_000) throw new Error(`spoken length was ${spoken.length}`);
+  if (!spoken.startsWith("The night was clear.") || !spoken.endsWith("That was the end.")) throw new Error(`spoken was cut to ${spoken.length}`);
   const short = speechText(long, 4_000);
   if (short.length > 4_000 || !short.endsWith(".")) throw new Error(`the page voice was given ${short.length} characters`);
-  if (!spoken.endsWith(".")) throw new Error(`spoken ended with ${spoken.slice(-12)}`);
-  if (!spoken.startsWith("The night was clear.")) throw new Error("opening was dropped");
   if (speechText("  Hello   there ") !== "Hello there") throw new Error("whitespace was kept");
+});
+
+test("a long page is kept to its last line", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "hello-articles-"));
+  const page = await serve(`<html><article>${"<p>The river kept rising through the night and the bridge stayed closed.</p>".repeat(900)}<p>And that is how it ended.</p></article></html>`, "text/html");
+  try {
+    const options = { cacheDir: path.join(root, "articles") };
+    const text = await resolveItemText(undefined, "Blurb.", page.url, options);
+    if ((text.body?.length ?? 0) < 60_000 || !text.body?.endsWith("And that is how it ended.")) throw new Error(`kept ${text.body?.length}`);
+    // A feed that sends only a long opening is read from the page. One that sends everything is not.
+    const opening = "The water had been climbing since noon, and nobody on the bank had slept. ".repeat(30);
+    const teaser = await resolveItemText(`<p>${opening}</p><p><a href="#">Continue reading</a></p>`, undefined, page.url, options);
+    if (!teaser.body?.endsWith("And that is how it ended.")) throw new Error("the opening was taken for the article");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("everything an article is made of is kept, in order, and what surrounds it is not", () => {
+  const html = `<html><body><main><article><h1>How to tune an engine</h1>
+    <p>An engine is tuned in three steps, and the order matters a good deal.</p>
+    <h2><a href="#steps">The steps</a></h2>
+    <ol><li>Warm it.</li><li><p>Set the idle</p></li><li>Listen</li></ol>
+    <article class="card"><p>A card about another story, sitting in the middle of this article.</p></article>
+    <p>It worked.</p>
+    <table><tr><th>Engine</th><th>Idle</th></tr><tr><td>Diesel</td><td>700</td></tr></table>
+    <pre>set idle 700</pre>
+    <ul><li><a href="/a">Another post you may like</a></li><li><a href="/b">And one more of them</a></li></ul>
+    <p>Share</p><button>Subscribe to everything we publish every day</button>
+    <p>The last paragraph is after all of that and is part of the article.</p>
+    <h3>Related</h3>
+  </article></main></body></html>`;
+  const text = extractArticle(html) ?? "";
+  let from = -1;
+  for (const part of ["three steps", "The steps", "Warm it.", "Set the idle", "Listen", "It worked.", "Engine, Idle", "Diesel, 700", "set idle 700", "The last paragraph"]) {
+    const at = text.indexOf(part, from + 1);
+    if (at < 0) throw new Error(`${part} is missing or out of order: ${text}`);
+    from = at;
+  }
+  for (const part of ["Another post", "Share", "Subscribe", "Related"]) if (text.includes(part)) throw new Error(`${part} leaked`);
+});
+
+test("a page that does not mark its article is read from the element that holds it", () => {
+  const prose = "<p>The boat left the harbour before dawn and did not come back for two days.</p>";
+  const text = extractArticle(`<body><div class="side"><h3>Archive</h3><ul><li>Some old thing</li></ul></div><div class="post">${prose.repeat(8)}<ul><li>One net</li></ul>${prose}</div></body>`) ?? "";
+  if (!text.includes("One net") || text.includes("Archive") || text.includes("Some old thing")) throw new Error(text);
+});
+
+test("a text that stops early is known by how it ends", () => {
+  for (const text of ["And then the…", "And then the...", "It was late. Read more", "It was late. Continue reading →", "Late. [...]"]) if (!cutShort(text)) throw new Error(text);
+  for (const text of ["And that was all.", "She liked to read more than he did."]) if (cutShort(text)) throw new Error(text);
 });
 
 function serve(body: string, type: string): Promise<{ readonly url: string; readonly close: () => Promise<void> }> {

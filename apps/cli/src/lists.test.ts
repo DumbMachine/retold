@@ -18,11 +18,11 @@ async function withRoot(run: (root: string) => Promise<void>): Promise<void> {
   }
 }
 
-test("a track is kept as the player needs it, with its text cut to what one recording holds", () => {
+test("a track is kept as the player needs it, with all of its text", () => {
   const kept = trackFrom({ ...post, extra: "dropped", spoken: `${"A sentence. ".repeat(3_000)}` });
   assert.equal(kept?.feedId, "blog");
   assert.equal(kept?.href, "/feed/blog/3");
-  assert.ok((kept?.spoken.length ?? 0) <= 20_000);
+  assert.equal(kept?.spoken, "A sentence. ".repeat(3_000).trim());
   assert.equal("extra" in (kept ?? {}), false);
   assert.equal(trackFrom(post)?.spoken, "One two three. Four five.");
   assert.equal(trackFrom(post)?.seconds, secondsOf("One two three. Four five."));

@@ -191,3 +191,15 @@ test("recording ahead is off until it is chosen, and the old switch still means 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("the recording of a long story is kept, so it is made once", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "hello-speech-"));
+  try {
+    // Forty-three minutes came to 41.6 MB. A limit of 24 MB used to refuse it, and it was spoken again at every play.
+    const text = "The river kept rising through the night. ".repeat(1_000);
+    await saveSpeech(text, new Uint8Array(42_000_000).fill(1), "audio/mpeg", root);
+    if (!(await findSpeech(text, root))) throw new Error("the recording was not kept");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

@@ -3,21 +3,19 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { askOnce, lastModel, modelFailure, modelTrouble } from "./agent.ts";
+import { cutShort, FULL_TEXT_MIN, resolveItemText } from "./article.ts";
 import { readStoredFeed } from "./feed-store.ts";
 import { plainScenes, type Scene } from "./scenes.ts";
 import { agentDirectory, listFeedSources, openFeed, type FeedDocument } from "./feeds.ts";
+import { tellWhole, type Telling } from "./telling.ts";
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const WINDOW_MS = 4 * 24 * 60 * 60 * 1000;
 const CANDIDATE_LIMIT = 120;
 const UNDATED_PER_FEED = 3;
 const SEEN_DAYS = 10;
-/** How much of one post the teller reads. It was 2,500 for a brief section, which left out most of an article and with it the story. */
-const POST_LIMIT = 9_000;
 /** A post with less text than this is a blurb: there is a fact in it, and no story. */
 const BLURB = 600;
-/** Something of the library is told from the whole of it, up to about an hour of speech, and not from how it begins. */
-const WHOLE_LIMIT = 60_000;
 const STORY_LIMIT = { brief: 6, deep: 3 } as const;
 /** The section nobody made: every followed source that is filed under no section of the reader's own. */
 export const EVERYTHING = "everything";
@@ -101,8 +99,6 @@ export interface Candidate {
   readonly link?: string;
   readonly publishedAt?: string;
   readonly text: string;
-  /** An article or a video of the library, told from all of it. */
-  readonly whole?: boolean;
 }
 
 export interface Pick {
@@ -208,6 +204,11 @@ export function storyLimit(band: Section): number {
   return band.implicit ? EVERYTHING_LIMIT : STORY_LIMIT[band.depth];
 }
 
+/** A post's text with its paragraphs kept, so it can be told in passes that never break one in two. */
+function paragraphsOf(text: string): string {
+  return text.split(/\n\s*\n/).map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
+}
+
 /** Recent posts across every feed, newest first, without what a band already told. */
 export function gatherCandidates(
   feeds: readonly { readonly id: string; readonly name: string; readonly document: FeedDocument | null }[],
@@ -236,7 +237,7 @@ export function gatherCandidates(
         title: item.title,
         ...(item.link ? { link: item.link } : {}),
         ...(item.publishedAt ? { publishedAt: item.publishedAt } : {}),
-        text: (item.body ?? item.summary ?? "").replace(/\s+/g, " ").trim(),
+        text: paragraphsOf(item.body ?? item.summary ?? ""),
         at: Number.isNaN(at) ? 0 : at,
       });
     }
@@ -256,12 +257,12 @@ export function triagePrompt(book: BandBook, band: Section, candidates: readonly
     "",
     `Pick at most ${storyLimit(band)} stories for this section from the posts below. Posts about the same event are one story.`,
     "Choose by what the section says it is, and then by what is new, consequential or surprising in itself. You know nothing about who is listening, so do not guess at what would be useful to them.",
-    "Each story will be told aloud, so between two that are equally notable take the one with more to tell. A post marked (blurb) gives only a line or two: pick it when the news itself is worth having, or beside a fuller post on the same event.",
+    "Each story will be told aloud from all of its posts, so between two that are equally notable take the one with more to tell. A post marked (blurb) gives only a line or two: pick it when the news itself is worth having, or beside a fuller post on the same event.",
     "Leave out anything outside the section. An empty list is a good answer on a quiet day.",
     'Answer with JSON only: {"stories":[{"title":"…","items":[3,17],"why":"one plain sentence on what makes this story notable, as a fact about the story, never addressed to anyone"}]}',
     "",
     "Posts:",
-    ...candidates.map((item, index) => `${index}. [${item.feed}]${item.text.length < BLURB ? " (blurb)" : ""} ${item.title}${item.text ? ` — ${item.text.slice(0, 220)}` : ""}`),
+    ...candidates.map((item, index) => `${index}. [${item.feed}]${item.text.length < BLURB ? " (blurb)" : ""} ${item.title}${item.text ? ` — ${item.text.slice(0, 400).replace(/\s+/g, " ").slice(0, 220)}` : ""}`),
   ];
   return lines.join("\n");
 }
@@ -297,50 +298,46 @@ export function plainPicks(band: Section, candidates: readonly Candidate[]): Pic
   return picks;
 }
 
-/** Who tells the stories of an issue. */
-const STORYTELLER =
-  "You are a storyteller for the ear, like the narrator of a good podcast. You make people want to hear what happens next, and everything you tell is in the posts you are given: you never invent a fact, a scene, a motive or a quote, and you never tell the listener what it means for them.";
-
-/**
- * How many words a story may run to. It follows what its posts hold, so a full article is told as a story and a
- * two-line blurb is not padded into one. A deep section has more room for the same material.
- */
-export function storyRoom(chars: number, depth: Depth): { readonly least: number; readonly most: number } {
-  const most = chars < BLURB ? 70 : chars < 2_500 ? (depth === "deep" ? 180 : 150) : chars < 6_000 ? (depth === "deep" ? 380 : 260) : depth === "deep" ? 550 : 360;
-  return { least: Math.round(most * 0.6), most };
+/** Where a post really is. A link found on another site is told as that page's, and the teller is not left to guess whose it is. */
+function siteOf(link: string): string {
+  return URL.canParse(link) ? new URL(link).hostname.replace(/^www\./, "") : "the web";
 }
 
-export function storyPrompt(book: BandBook, band: Section, pick: Pick, candidates: readonly Candidate[]): string {
-  let chars = 0;
-  const posts = pick.items.flatMap((index) => {
+/** A story of the issue, as the whole of every post it was picked from. The fullest comes first, and the others add to it. */
+export function storyTelling(book: { readonly style: string }, pick: Pick, candidates: readonly Candidate[]): Telling {
+  const posts = pick.items.flatMap((index) => candidates[index] ?? []).sort((left, right) => right.text.length - left.text.length);
+  return {
+    about: posts.length > 1 ? "Below are posts about the same event. Tell the story in them aloud, as one, to someone who has not read them." : "Below is a post. Tell the story in it aloud, to someone who has not read it.",
+    sources: posts.map((item) => ({ head: `From ${[item.feedName, item.link ? `the page is on ${siteOf(item.link)}` : "", item.publishedAt?.slice(0, 10) ?? ""].filter(Boolean).join(", ")}: ${item.title}`, text: item.text })),
+    rules: [
+      "Name the publication once, inside a sentence, where a narrator would. Name another only when a fact is its alone. A site that only links to other people's pages, such as Hacker News, is where the story was found and not who reported it.",
+      ...(posts.reduce((sum, item) => sum + item.text.length, 0) < BLURB ? ["There are only a line or two here. Tell that well and stop. Do not stretch it, and do not guess at what is not there."] : []),
+    ],
+    ...(book.style ? { style: book.style } : {}),
+    opening: "The first line is a title of at most nine words. Then a blank line. Then the story.",
+  };
+}
+
+/** A feed that sends only the opening of a post leaves the rest on its page, so a story is told from the page. */
+async function wholePost(item: Candidate, root: string): Promise<Candidate> {
+  if (!item.link || (item.text.length >= FULL_TEXT_MIN && !cutShort(item.text))) return item;
+  const found = await resolveItemText(item.text, undefined, item.link, { cacheDir: path.join(root, "articles") });
+  return found.body && found.body.length > item.text.length ? { ...item, text: found.body } : item;
+}
+
+/** Tells one story. With no model to tell it, the story is the fullest post's own words. */
+async function tellStory(book: BandBook, pick: Pick, candidates: readonly Candidate[], root: string): Promise<Story | undefined> {
+  const read = [...candidates];
+  await Promise.all(pick.items.map(async (index) => {
     const item = candidates[index];
-    if (!item) return [];
-    const text = item.text.slice(0, item.whole ? WHOLE_LIMIT : POST_LIMIT);
-    chars += text.length;
-    return [`From ${item.feedName}${item.publishedAt ? `, ${item.publishedAt.slice(0, 10)}` : ""}: ${item.title}\n${text || "(headline only)"}`];
-  });
-  const { least, most } = storyRoom(chars, band.depth);
-  const telling =
-    chars < BLURB
-      ? ["The posts below give only a line or two. Tell that well and stop: say what happened and the one detail that makes it stick. Do not stretch it, and do not guess at what is not there."]
-      : [
-          "Tell the story in the posts below, as one continuous piece, to someone who has not read them. This is not a summary and not a news brief: do not walk through the facts in the order the posts give them, shortening each one.",
-          "Find the thread first: who wants what, what stands in the way, what turned, and how it stands now. For a piece that explains or argues, the thread is the question it answers and how it gets to the answer. Tell that thread in order, each sentence growing out of the one before, with words like because, so, but, until and by then.",
-          "Open on the moment, the person or the question that makes someone want the rest, and never on the name of a publication. Give what came before when the posts give it, so the news makes sense to someone hearing of it for the first time, and explain a term or a name the first time it comes up.",
-          "Keep the three or four details that carry the story (a person, a number, something someone said) and let the rest go. Never pack several facts into one sentence to save them. Close on where it stands, or on what is still not known, as the posts have it.",
-        ];
-  return [
-    ...telling,
-    `Write ${least} to ${most} words. Shorter is right when the posts run out of story.`,
-    "Tell it warmly and plainly, in sentences of varied length that are easy to say aloud. Let what happened carry the feeling: no hype, no teasing, and where people were hurt, tell it soberly.",
-    "Stay true to the posts. Use only what is in them. What someone claims or alleges is told as their claim. You know nothing about who is listening. Never address the listener, never say what this means for them, their company or their work, and never draw a lesson or give advice. If the post itself draws a conclusion, say that the post draws it.",
-    "Name the publication once, inside a sentence, where a narrator would. Name another only when a fact is its alone. A site that only links to other people's pages, such as Hacker News, is where the story was found and not who reported it.",
-    "This is read aloud. No markdown, no lists, no links, no headings. Write numbers and years as they are said.",
-    ...(book.style ? [`How stories are told here: ${book.style}\nWhere that differs from the length or the manner asked for above, follow it.`] : []),
-    "The first line is a title of at most nine words. Then a blank line. Then the story.",
-    "",
-    ...posts,
-  ].join("\n\n");
+    if (item) read[index] = await wholePost(item, root);
+  }));
+  const job = storyTelling(book, pick, read);
+  const told = await tellWhole((instructions, prompt) => askAgain({ instructions, prompt, faux: () => "" }), job);
+  const written = storyFrom(told || `${pick.title}\n\n${job.sources[0]?.text || pick.title}`, pick, read);
+  if (!written) return undefined;
+  const by = told ? lastModel() : undefined;
+  return { ...written, scenes: plainScenes(written.spoken), ...(by ? { model: by } : {}) };
 }
 
 export function storyFrom(answer: string, pick: Pick, candidates: readonly Candidate[]): Story | undefined {
@@ -713,11 +710,11 @@ export async function runDueBands(): Promise<void> {
   for (const band of await readSections(root)) {
     if (running.has(band.id)) continue;
     const made = await readDay(band.id, day, root);
-    // A section that failed with nothing written is tried again, a quarter of an hour apart: the usual cause is a model asked too much for a while.
-    const failed = made?.status === "error" && made.stories.length === 0;
+    // A section that stopped before its last story goes on from there, a quarter of an hour apart: the usual cause is a model asked too much for a while.
+    const failed = made?.status === "error" && (made.stories.length === 0 || (await readOwed(root, band.id, day)).length > 0);
     if (made && !(failed && Date.now() - (retried.get(band.id) ?? 0) >= RETRY_MS)) continue;
     if (failed) retried.set(band.id, Date.now());
-    startBand(band.id);
+    startBand(band.id, true);
   }
 }
 
@@ -747,10 +744,11 @@ export function fillScenes(): void {
   void run.finally(() => running.delete("scenes")).catch(() => undefined);
 }
 
-export function startBand(id: string): void {
+/** Writes a section from the start, or with `resume` goes on with the stories today's run still owes. */
+export function startBand(id: string, resume = false): void {
   if (running.has(id)) return;
   running.add(id);
-  const run = runChain.then(() => runBand(id));
+  const run = runChain.then(() => runBand(id, resume));
   runChain = run.then(
     () => undefined,
     () => undefined,
@@ -758,74 +756,95 @@ export function startBand(id: string): void {
   void run.finally(() => running.delete(id)).catch(() => undefined);
 }
 
+/** What the sections reach the model through. The tests put their own in its place. */
+export const seams: { ask: typeof askOnce; waits: readonly number[] } = { ask: askOnce, waits: [4_000, 15_000, 45_000] };
+
 /**
  * A model that fails once has usually only been asked too much at that moment. One failed
  * call used to end the whole section with "The agent did not answer", so it is asked again.
  */
 async function askAgain(input: Parameters<typeof askOnce>[0]): Promise<string> {
-  const waits = [4_000, 15_000, 45_000];
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await askOnce(input);
+      return await seams.ask(input);
     } catch (error: unknown) {
-      const wait = waits[attempt];
+      const wait = seams.waits[attempt];
+      // An answer with nothing in it means there is no model, or that it had nothing to say. Asking again and again does not help.
+      if (/empty summary|no answer$/.test(error instanceof Error ? error.message : "") && (attempt > 0 || lastModel() === undefined)) return "";
       if (wait === undefined) throw error;
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
   }
 }
 
-async function runBand(id: string): Promise<void> {
+/** A story picked for today and not told yet, with the posts it is told from, so it can be told after a stop. */
+interface Owed {
+  readonly title: string;
+  readonly why: string;
+  readonly posts: readonly Candidate[];
+}
+
+function owedPath(root: string, band: string, day: string): string {
+  return path.join(root, "bands", band, `${day}.owed.json`);
+}
+
+async function readOwed(root: string, band: string, day: string): Promise<Owed[]> {
+  return (await readJson(owedPath(root, band, day), (value) => (Array.isArray(value) ? (value as Owed[]) : undefined))) ?? [];
+}
+
+/** Reads the posts and chooses today's stories. `read` is told how many there were before the model is asked. */
+async function pickStories(root: string, book: BandBook, band: Section, day: string, read: (candidates: readonly Candidate[]) => Promise<void>): Promise<Owed[]> {
+  const candidates = await loadCandidates(root, book, band, day);
+  // What was read, so the issue can show what it left out.
+  await writeJson(
+    postsPath(root, band.id, day),
+    candidates.map((item) => ({ title: item.title, feed: item.feed, feedName: item.feedName, ...(item.link ? { url: item.link } : {}) })),
+  );
+  await read(candidates);
+  if (candidates.length === 0) return [];
+  const fallback = plainPicks(band, candidates);
+  const answer = await askAgain({
+    instructions: "You are the producer of a daily audio issue made from the sources its listener follows. You choose what goes in by what is notable in itself. You answer with JSON only.",
+    prompt: triagePrompt(book, band, candidates),
+    faux: () => JSON.stringify({ stories: fallback }),
+  });
+  const picks = parsePicks(answer, candidates.length, storyLimit(band)) ?? fallback;
+  return picks.map((pick) => ({ title: pick.title, why: pick.why, posts: pick.items.flatMap((index) => candidates[index] ?? []) }));
+}
+
+async function runBand(id: string, resume = false): Promise<void> {
   const root = agentDirectory();
   const book = await readBook(root);
   const band = (await readSections(root)).find((item) => item.id === id);
   if (!band) return;
   const day = dayKey();
   const file = dayPath(root, id, day);
-  let current: BandDay = { day, name: band.name, status: "running", read: 0, stories: [] };
+  let owed = resume ? await readOwed(root, id, day) : [];
+  const before = owed.length > 0 ? await readDay(id, day, root) : undefined;
+  let current: BandDay = { day, name: band.name, status: "running", read: before?.read ?? 0, stories: before?.stories ?? [] };
   await writeJson(file, current);
   try {
-    const candidates = await loadCandidates(root, book, band, day);
-    current = { ...current, read: candidates.length };
-    // What was read, so the issue can show what it left out.
-    await writeJson(
-      postsPath(root, id, day),
-      candidates.map((item) => ({ title: item.title, feed: item.feed, feedName: item.feedName, ...(item.link ? { url: item.link } : {}) })),
-    );
-    await writeJson(file, current);
-    const fallback = plainPicks(band, candidates);
-    const picks =
-      candidates.length === 0
-        ? []
-        : (parsePicks(
-            await askAgain({
-              instructions: "You are the producer of a daily audio issue made from the sources its listener follows. You choose what goes in by what is notable in itself. You answer with JSON only.",
-              prompt: triagePrompt(book, band, candidates),
-              faux: () => JSON.stringify({ stories: fallback }),
-            }),
-            candidates.length,
-            storyLimit(band),
-          ) ?? fallback);
-    const seen = await readSeen(root, id);
-    for (const pick of picks) {
-      const first = candidates[pick.items[0] ?? -1];
-      const answer = await askAgain({
-        instructions: STORYTELLER,
-        prompt: storyPrompt(book, band, pick, candidates),
-        faux: () => `${pick.title}\n\n${first?.text.slice(0, 600) || pick.title}`,
+    if (owed.length === 0) {
+      await rm(owedPath(root, id, day), { force: true });
+      owed = await pickStories(root, book, band, day, async (candidates) => {
+        current = { ...current, read: candidates.length };
+        await writeJson(file, current);
       });
-      const written = storyFrom(answer, pick, candidates);
-      if (!written) continue;
-      const by = lastModel();
-      const story: Story = { ...written, scenes: plainScenes(written.spoken), ...(by ? { model: by } : {}) };
-      current = { ...current, stories: [...current.stories, story] };
-      await writeJson(file, current);
-      for (const index of pick.items) {
-        const key = candidates[index]?.key;
-        if (key) seen[key] = day;
-      }
-      await writeSeen(root, id, seen);
+      await writeJson(owedPath(root, id, day), owed);
     }
+    const seen = await readSeen(root, id);
+    for (let next = owed[0]; next; next = owed[0]) {
+      const story = await tellStory(book, { title: next.title, why: next.why, items: next.posts.map((_, index) => index) }, next.posts, root);
+      if (story) {
+        current = { ...current, stories: [...current.stories, story] };
+        await writeJson(file, current);
+        for (const post of next.posts) seen[post.key] = day;
+        await writeSeen(root, id, seen);
+      }
+      owed = owed.slice(1);
+      await writeJson(owedPath(root, id, day), owed);
+    }
+    await rm(owedPath(root, id, day), { force: true });
     await writeJson(file, { ...current, status: "ready" } satisfies BandDay);
   } catch (error: unknown) {
     const detail = error instanceof Error && "detail" in error && typeof error.detail === "string" ? error.detail : "";
@@ -847,7 +866,6 @@ export interface PickedPost {
   readonly feedName: string;
   readonly url?: string;
   readonly text: string;
-  readonly whole?: boolean;
 }
 
 /** Puts a post into today's issue. It is kept until its story is written, so a model that is away only delays it. */
@@ -861,7 +879,7 @@ export async function addPicked(post: PickedPost, root = agentDirectory()): Prom
     }
     const wanted = await readWanted(root);
     if (wanted.some((item) => (item.url ?? item.title) === key)) return true;
-    await writeJson(wantedPath(root), [...wanted, { ...post, text: post.text.slice(0, post.whole ? WHOLE_LIMIT : POST_LIMIT) }]);
+    await writeJson(wantedPath(root), [...wanted, post]);
     const made = await readDay(PICKED, day, root);
     await writeJson(dayPath(root, PICKED, day), { day, status: "running", read: 0, stories: made?.stories ?? [] } satisfies BandDay);
     return false;
@@ -887,24 +905,18 @@ async function writePicked(root: string): Promise<void> {
     const file = dayPath(root, PICKED, day);
     const stories = (await readDay(PICKED, day, root))?.stories ?? [];
     await writeJson(file, { day, status: "running", read: 0, stories } satisfies BandDay);
-    const candidates: Candidate[] = [{ feed: post.feed, feedName: post.feedName, key: post.url ?? post.title, title: post.title, ...(post.url ? { link: post.url } : {}), text: post.text, ...(post.whole ? { whole: true } : {}) }];
+    const candidates: Candidate[] = [{ feed: post.feed, feedName: post.feedName, key: post.url ?? post.title, title: post.title, ...(post.url ? { link: post.url } : {}), text: post.text }];
     const pick: Pick = { title: post.title, items: [0], why: "You added it." };
     let story: Story | undefined;
     try {
-      const answer = await askAgain({
-        instructions: STORYTELLER,
-        prompt: storyPrompt(await readBook(root), pickedSection(), pick, candidates),
-        faux: () => `${post.title}\n\n${post.text.slice(0, 600) || post.title}`,
-      });
-      story = storyFrom(answer, pick, candidates);
+      story = await tellStory(await readBook(root), pick, candidates, root);
     } catch (error: unknown) {
       // It stays wanted, and the minute tick asks again.
       const message = modelTrouble(error instanceof Error ? error.message : "");
       await writeJson(file, { day, status: "error", read: 0, stories, error: message, away: true } satisfies BandDay);
       return;
     }
-    const by = lastModel();
-    const told = story ? [...stories, { ...story, scenes: plainScenes(story.spoken), ...(by ? { model: by } : {}) }] : stories;
+    const told = story ? [...stories, story] : stories;
     await writeJson(file, { day, status: "ready", read: 0, stories: told } satisfies BandDay);
     await withBook(async () => writeJson(wantedPath(root), (await readWanted(root)).filter((item) => (item.url ?? item.title) !== (post.url ?? post.title))));
   }
@@ -969,6 +981,7 @@ function dayFrom(value: unknown): BandDay | undefined {
     ...(typeof value.name === "string" && value.name.trim() ? { name: value.name.trim() } : {}),
     status: value.status,
     ...(typeof value.error === "string" ? { error: value.error } : {}),
+    ...(value.away === true ? { away: true } : {}),
     read: typeof value.read === "number" ? value.read : 0,
     stories: value.stories.filter(isStory),
   };

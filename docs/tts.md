@@ -2,7 +2,7 @@
 
 Play on a feed row speaks that article. The bar at the bottom pauses, resumes, skips, and seeks. Space does the same when you are not typing. Left and right jump five seconds.
 
-What is spoken is the article. A feed that already includes the full text (`content:encoded`, Atom content, or JSON Feed content) uses that. A short description with a link is filled in by fetching the page. The text is cached for a day under `~/.hello/articles`. If the page cannot be read, the description is used, and an item with no article falls back to its title. A story longer than 20,000 characters, about twenty minutes, is cut on a sentence so one recording can hold it.
+What is spoken is the article. A feed that already includes the full text (`content:encoded`, Atom content, or JSON Feed content) uses that. A short description with a link is filled in by fetching the page. The text is cached for a day under `~/.hello/articles`. If the page cannot be read, the description is used, and an item with no article falls back to its title. It is read to its end, however long it is.
 
 ## The engine
 

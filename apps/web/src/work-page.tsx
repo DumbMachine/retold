@@ -122,7 +122,7 @@ export function WorkPage({ id }: { readonly id: string }) {
   const menu: MenuItem[] = [
     ...wholeActions(entries, player, work?.title ?? "this"),
     ...(entries.length > 0 ? (["-"] as const) : []),
-    ...(work.kind !== "book" && entries.length > 0 ? [{ label: "Add to today's issue", icon: Newspaper, hint: "As one short story", onSelect: () => addWorkToIssue(work.id) }] : []),
+    ...(work.kind !== "book" && entries.length > 0 ? [{ label: "Add to today's issue", icon: Newspaper, hint: "As one story", onSelect: () => addWorkToIssue(work.id) }] : []),
     { label: "What you learned", icon: GraduationCap, onSelect: () => navigate("/review") },
     { label: "Rename", icon: Pencil, onSelect: () => setRenaming(true) },
     ...(run.heardCount > 0 ? [{ label: "Start over", icon: Undo2, hint: "Marks nothing as heard", onSelect: () => setAsking("over") }] : []),
@@ -257,7 +257,7 @@ export function WorkPage({ id }: { readonly id: string }) {
                   .
                 </>
               ) : (
-                `Retelling makes short stories of ${total > 0 ? "what is left" : "it"}, with visuals and questions.${work.retell ? ` ${retellCost(work.retell)}, or somewhat more.` : ""}`
+                `Retelling tells all of ${total > 0 ? "what is left" : "it"} as stories, with visuals and questions.${work.retell ? ` ${retellCost(work.retell)}, or somewhat more.` : ""}`
               )}
             </p>
             {work.retelling === "none" ? null : (

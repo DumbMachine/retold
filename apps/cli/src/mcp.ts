@@ -33,6 +33,7 @@ import {
 import { briefVersion, listBands, readBook, removeSection, saveSection, startBand, undoEdges, updateBrief } from "./bands.ts";
 import { dropCover, ensureCover, readIssue } from "./issue.ts";
 import { addItems, createList, LIKED_ID, listLists, readList, removeList, setLiked, trackForItem, type ListItem } from "./lists.ts";
+import { SPOKEN_LIMIT } from "./tts.ts";
 import { publishPlaylist, readPlaylistPage, startPlaylist } from "./playlists.ts";
 import { catalogOf, checkModels, modelsReport, saveModels, setProviderKey, tryModel } from "./models.ts";
 
@@ -212,7 +213,7 @@ export function createAppMcpServer(options: { readonly localFiles?: boolean } = 
     "read_page",
     {
       title: "Read page",
-      description: "Read the text of a public http or https page. Use this for a source that is not already a post in the library.",
+      description: "Read the whole text of a public http or https page. Use this for a source that is not already a post in the library.",
       inputSchema: z.object({ url: feedUrl }),
       annotations: { readOnlyHint: true },
     },
@@ -309,7 +310,7 @@ export function createAppMcpServer(options: { readonly localFiles?: boolean } = 
     {
       title: "Save a section",
       description:
-        "Add a section to the daily issue, or change one. Omit id to add. A section has a name, a paragraph for what it is, a paragraph for what it is not, a depth (brief: many short stories; deep: a few long ones), and the ids of feeds that mostly belong to it. A new section is written for today straight away, which takes a few minutes. There can be six sections at most. To change a section, call read_brief first and pass its version, and start from the text it returned. Only titles filed under some section are read for the issue. Save sections one at a time.",
+        "Add a section to the daily issue, or change one. Omit id to add. A section has a name, a paragraph for what it is, a paragraph for what it is not, a depth (brief: up to six stories a day; deep: up to three), and the ids of feeds that mostly belong to it. A new section is written for today straight away, which takes a few minutes. There can be six sections at most. To change a section, call read_brief first and pass its version, and start from the text it returned. Only titles filed under some section are read for the issue. Save sections one at a time.",
       inputSchema: z.object({
         id: feedId.optional(),
         version: z.string().trim().min(1).max(20).optional(),
@@ -407,7 +408,7 @@ export function createAppMcpServer(options: { readonly localFiles?: boolean } = 
     {
       title: "Add to the library",
       description:
-        "Bring a web page, a YouTube video, or a PDF or EPUB at an address into the reader's library. The app reads it and it can be heard in its own words; whether it is also retold as short stories is the reader's setting (retelling_settings, retell_work). Use this when the reader gives a link to something they want to hear, as opposed to a site they want to follow. For text you have in hand use add_text. A file on the reader's computer is added with add_file where that tool is offered; otherwise tell them to drop it on the Library page.",
+        "Bring a web page, a YouTube video, or a PDF or EPUB at an address into the reader's library. The app reads it and it can be heard in its own words; whether it is also retold as stories is the reader's setting (retelling_settings, retell_work). Use this when the reader gives a link to something they want to hear, as opposed to a site they want to follow. For text you have in hand use add_text. A file on the reader's computer is added with add_file where that tool is offered; otherwise tell them to drop it on the Library page.",
       inputSchema: z.object({ url: z.string().describe("The address of the page, video, or file") }),
     },
     async (args) =>
@@ -529,7 +530,7 @@ export function createAppMcpServer(options: { readonly localFiles?: boolean } = 
               z.object({
                 kind: z.literal("piece"),
                 title: z.string().trim().min(1).max(160),
-                text: z.string().trim().min(1).max(20_000),
+                text: z.string().trim().min(1).max(SPOKEN_LIMIT),
                 sources: z.array(z.object({ title: z.string().trim().min(1).max(200), url: z.string().trim().url().max(2_000).optional() })).max(12).optional(),
               }),
             ]),

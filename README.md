@@ -36,7 +36,7 @@ The best things you save stay unread. Screens are tiring, there's never a quiet 
 
 But your ears are free: on the walk, the commute, the washing up. So Retold finds the thread in what you saved, and tells it in order, with the people, the numbers and the lines that carry it.
 
-- 🎧 **Told, not summarised.** Each piece is as long as there is something to tell, and a two-line post is never padded.
+- 🎧 **Told whole, not summarised.** All of the article is told, so each piece is as long as what it has to say, and a two-line post is never padded.
 - 📰 **Your own show, every day.** What happened on the sites you follow, each story told once, with its sources named.
 - 📚 **Books you'll finish.** A PDF or an EPUB becomes short episodes, one idea each, and keeps your place.
 - 🖼️ **Drawn as you listen.** Steps, numbers and who is who appear as the voice gets there.
@@ -51,7 +51,7 @@ But your ears are free: on the walk, the commute, the washing up. So Retold find
 
 ### Hear the story, not the summary
 
-A summary tells you what happened. A story makes you want to know what happens next. Retold is asked to find who wants what, what stands in the way and what turned, to keep the few details that carry it, and to use only what the source says. It is still written by AI and can get something wrong, so for anything in your library the original words are one switch away.
+A summary tells you what happened. A story makes you want to know what happens next. Retold is asked to find who wants what, what stands in the way and what turned, and to tell all of it: every example, number and step, from the first line to the last. It uses only what the source says. It is still written by AI and can get something wrong, so for anything in your library the original words are one switch away.
 
 <img src=".github/assets/not-the-summary.jpg" alt="The same moment from Shackleton's South, as a summary and as Retold tells it" width="100%">
 

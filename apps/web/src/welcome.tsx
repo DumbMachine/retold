@@ -291,7 +291,7 @@ function clipperSteps(): Step[] {
       key: "library",
       scene: <SavedScene />,
       title: "It waits in your Library",
-      text: "A saved page joins your Library, ready to hear in its own words. Press Retell to have it told as short stories, or like it for later.",
+      text: "A saved page joins your Library, ready to hear in its own words. Press Retell to have it told as stories, or like it for later.",
       primary: { label: "Done", run: done },
     },
   ];

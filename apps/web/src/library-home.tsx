@@ -293,7 +293,7 @@ export function LibraryHome({ onLibrary }: { readonly onLibrary: () => void }) {
             actions={[
               { label: "Play", icon: Play, disabled: piecesOf(work) === 0, onSelect: () => play(() => workTracks(work.id, readHeard()), "play", work.title, `/library/${work.id}`) },
               ...whole(() => workTracks(work.id, readHeard()), work.title, piecesOf(work) === 0),
-              ...(work.kind !== "book" && piecesOf(work) > 0 ? [{ label: "Add to today's issue", icon: Newspaper, hint: "As one short story", onSelect: () => addWorkToIssue(work.id) }] : []),
+              ...(work.kind !== "book" && piecesOf(work) > 0 ? [{ label: "Add to today's issue", icon: Newspaper, hint: "As one story", onSelect: () => addWorkToIssue(work.id) }] : []),
               ...(work.status === "original" && work.retell
                 ? [
                     {

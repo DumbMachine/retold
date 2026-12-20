@@ -319,7 +319,10 @@ async function run(job: Job): Promise<void> {
     const route = await resolveVoice(job.root);
     // Settings may have changed while this was spoken. The file belongs to the voice that made it.
     if (recordingIdentity(route) === recordingIdentity(job.route)) {
-      await saveSpeech(job.spoken, Buffer.concat(job.pieces), "audio/mpeg", job.root).catch(() => undefined);
+      // What was heard was heard. But a recording that is not kept is made again at every play, so the log says why.
+      await saveSpeech(job.spoken, Buffer.concat(job.pieces), "audio/mpeg", job.root).catch((error: unknown) => {
+        console.error(`[voice] could not save a recording: ${error instanceof Error ? error.message : String(error)}`);
+      });
     }
     job.done = true;
     for (const listener of [...job.listeners]) listener.end(null);
