@@ -9,19 +9,29 @@ export interface ChatToolCall {
   readonly id: string;
   readonly name: string;
   readonly status: "running" | "done" | "error";
+  /** The arguments as JSON, long words cut and counted beside. */
   readonly input?: string;
+  /** What came back, cut the same way, or why it failed. */
   readonly result?: string;
+  /** When it started, in epoch milliseconds, and how long it ran. */
+  readonly at?: number;
+  readonly ms?: number;
 }
 
 export type ChatTurn =
   | {
       readonly role: "user";
       readonly text: string;
+      readonly at?: number;
     }
   | {
       readonly role: "assistant";
       readonly text: string;
       readonly tools?: readonly ChatToolCall[];
+      readonly thinking?: string;
+      /** When the model was asked, and how long it took over this turn. */
+      readonly at?: number;
+      readonly ms?: number;
     };
 
 export interface ChatSession extends ChatSummary {
@@ -73,6 +83,11 @@ export interface ChatStreamFrame {
   readonly turns: readonly ChatStreamTurn[];
   readonly newest?: number;
   readonly partial: string;
+  readonly thinking: string;
+  /** Why the model is being asked again, while it waits to be. */
+  readonly waiting?: string;
+  /** The program's clock when the frame was made. */
+  readonly now?: number;
   readonly activity: readonly ChatToolCall[];
   readonly streaming: boolean;
   readonly error?: string;
@@ -181,6 +196,9 @@ function parseFrame(text: string): ChatStreamFrame | undefined {
       turns: value.turns,
       ...(typeof value.newest === "number" ? { newest: value.newest } : {}),
       partial: value.partial,
+      thinking: typeof value.thinking === "string" ? value.thinking : "",
+      ...(typeof value.waiting === "string" ? { waiting: value.waiting } : {}),
+      ...(typeof value.now === "number" ? { now: value.now } : {}),
       activity,
       streaming: value.streaming,
       ...(typeof value.error === "string" ? { error: value.error } : {}),
@@ -196,9 +214,10 @@ function isStreamTurn(value: unknown): value is ChatStreamTurn {
 }
 
 function isChatTurn(value: unknown): value is ChatTurn {
-  if (!isRecord(value) || typeof value.text !== "string") return false;
+  if (!isRecord(value) || typeof value.text !== "string" || !isTimed(value)) return false;
   if (value.role === "user") return value.tools === undefined;
   if (value.role !== "assistant") return false;
+  if (value.thinking !== undefined && typeof value.thinking !== "string") return false;
   return value.tools === undefined || (Array.isArray(value.tools) && value.tools.every(isToolCall));
 }
 
@@ -207,7 +226,11 @@ function isToolCall(value: unknown): value is ChatToolCall {
   if (value.status !== "running" && value.status !== "done" && value.status !== "error") return false;
   if (value.input !== undefined && typeof value.input !== "string") return false;
   if (value.result !== undefined && typeof value.result !== "string") return false;
-  return true;
+  return isTimed(value);
+}
+
+function isTimed(value: Record<string, unknown>): boolean {
+  return (value.at === undefined || typeof value.at === "number") && (value.ms === undefined || typeof value.ms === "number");
 }
 
 function isAgentModel(value: unknown): value is AgentModel {

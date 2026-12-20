@@ -13,7 +13,8 @@ import {
   type EntryRecord,
 } from "@earendil-works/pi-durable";
 
-import { type AgentRuntime, askOrder, withAgent } from "./agent.ts";
+import { type AgentRuntime, askOrder, modelTrouble, withAgent } from "./agent.ts";
+import { compactJson, compactResult, troubleText } from "./chat-steps.ts";
 import { isHarness } from "./harness.ts";
 import { describeModel, modelLabel, providerLabel, type ModelChoice } from "./installedAuth.ts";
 
@@ -38,21 +39,33 @@ export interface ChatToolCall {
   readonly id: string;
   readonly name: string;
   readonly status: "running" | "done" | "error";
-  /** Compact JSON of the call arguments. Omitted when there are none. */
+  /** The arguments as JSON, with long words cut and counted (chat-steps.ts). Omitted when there are none. */
   readonly input?: string;
-  /** Tool output, clipped for the transcript. */
+  /** What came back, as JSON cut the same way. For a step that failed, one sentence saying why. */
   readonly result?: string;
+  /** When it started, in epoch milliseconds. */
+  readonly at?: number;
+  /** How long it ran, once it has ended. */
+  readonly ms?: number;
 }
 
 export type ChatTurn =
   | {
       readonly role: "user";
       readonly text: string;
+      /** When it was sent, in epoch milliseconds. */
+      readonly at?: number;
     }
   | {
       readonly role: "assistant";
       readonly text: string;
       readonly tools?: readonly ChatToolCall[];
+      /** What the model thought before this, when it shows that. */
+      readonly thinking?: string;
+      /** When the model was asked, in epoch milliseconds. */
+      readonly at?: number;
+      /** How long the model took over its thinking, its words and the arguments of its tools. */
+      readonly ms?: number;
     };
 
 export interface ChatSummary {
@@ -86,6 +99,12 @@ export interface ChatStreamFrame {
   readonly newest?: number;
   /** Assistant text of the in-flight response, hidden once that text is committed. */
   readonly partial: string;
+  /** What the model is thinking in the in-flight response. */
+  readonly thinking: string;
+  /** Why the model is being asked again, while it waits to be. */
+  readonly waiting?: string;
+  /** This computer's clock when the frame was made, so a phone counts the seconds right. */
+  readonly now: number;
   /** Tool calls of the in-flight response that are not in `turns` yet. */
   readonly activity: readonly ChatToolCall[];
   readonly streaming: boolean;
@@ -348,6 +367,7 @@ function frameFrom(view: ConversationView): ChatStreamFrame {
   const live = view.docs["pi.live"];
   const partial = visiblePartial(partialText(live), turns);
   const activity = activityFrom(live, turns);
+  const retry = asRecord(asRecord(asRecord(live)?.generation)?.retry);
   const streaming = runActive(live) || inboxPending(view.docs["pi.inbox"]);
   const last = turns[turns.length - 1];
   const error = !streaming && last?.role !== "assistant" ? failureText(live) : undefined;
@@ -356,6 +376,9 @@ function frameFrom(view: ConversationView): ChatStreamFrame {
     turns,
     ...(newestEntry ? { newest: Number(newestEntry.id) } : {}),
     partial,
+    thinking: partialThinking(live, turns),
+    ...(streaming && typeof retry?.error === "string" ? { waiting: `${modelTrouble(retry.error)} Trying again.` } : {}),
+    now: Date.now(),
     activity,
     streaming,
     ...(error ? { error } : {}),
@@ -371,7 +394,7 @@ function turnsFromEntries(entries: readonly EntryRecord[]): ChatStreamTurn[] {
     const id = Number(entry.id);
     if ((entry.kind === "pi.user" || entry.kind === "pi.reset") && message.role === "user") {
       const text = userText(message);
-      if (text) turns.push({ id, role: "user", text });
+      if (text) turns.push({ id, role: "user", text, at: message.timestamp });
       continue;
     }
     if (entry.kind === "pi.assistant" && message.role === "assistant") {
@@ -437,7 +460,7 @@ function turnsFrom(messages: readonly Message[]): ChatTurn[] {
     switch (message.role) {
       case "user": {
         const text = userText(message);
-        if (text) turns.push({ role: "user", text });
+        if (text) turns.push({ role: "user", text, at: message.timestamp });
         break;
       }
       case "assistant": {
@@ -466,10 +489,18 @@ function placeAssistant(
 ): Extract<ChatTurn, { role: "assistant" }> | undefined {
   const text = assistantText(message);
   const tools = toolCallsFrom(message);
-  if (!text && tools.length === 0) return undefined;
+  const thinking = thinkingText(message.content);
+  if (!text && tools.length === 0 && !thinking) return undefined;
   const turnIndex = turns.length;
   tools.forEach((tool, toolIndex) => indexByCall.set(tool.id, { turn: turnIndex, tool: toolIndex }));
-  return { role: "assistant", text, ...(tools.length > 0 ? { tools } : {}) };
+  return {
+    role: "assistant",
+    text,
+    ...(tools.length > 0 ? { tools } : {}),
+    ...(thinking ? { thinking } : {}),
+    at: message.timestamp,
+    ...(message.durationMs === undefined ? {} : { ms: Math.round(message.durationMs) }),
+  };
 }
 
 function settleTool<T extends ChatTurn>(
@@ -481,10 +512,11 @@ function settleTool<T extends ChatTurn>(
   if (!at) return;
   const turn = turns[at.turn];
   if (!turn || turn.role !== "assistant" || !turn.tools) return;
-  const result = resultText(message);
+  const result = toldResult(message);
+  const ms = message.durationMs === undefined ? undefined : Math.round(message.durationMs);
   const tools = turn.tools.map((tool, index) =>
     index === at.tool
-      ? { ...tool, status: message.isError ? ("error" as const) : ("done" as const), ...(result ? { result } : {}) }
+      ? { ...tool, status: message.isError ? ("error" as const) : ("done" as const), ...(result ? { result } : {}), ...(ms === undefined ? {} : { at: message.timestamp - ms, ms }) }
       : tool,
   );
   turns[at.turn] = { ...turn, tools };
@@ -496,7 +528,9 @@ function toolCallsFrom(message: AssistantMessage): ChatToolCall[] {
     switch (block.type) {
       case "toolCall": {
         const input = formatInput(block.arguments);
-        tools.push({ id: block.id, name: block.name, status: "running", ...(input ? { input } : {}) });
+        // Until its result says when it ran, a call is taken to start when the model had finished asking for it.
+        const at = message.timestamp + Math.round(message.durationMs ?? 0);
+        tools.push({ id: block.id, name: block.name, status: "running", ...(input ? { input } : {}), at });
         break;
       }
       case "text":
@@ -511,25 +545,55 @@ function toolCallsFrom(message: AssistantMessage): ChatToolCall[] {
   return tools;
 }
 
+/** A whole page can come back from each of many steps, and every frame tells all of them, so each is cut down once. */
+const told = new WeakMap<ToolResultMessage, string>();
+
+function toldResult(message: ToolResultMessage): string {
+  const known = told.get(message);
+  if (known !== undefined) return known;
+  const said = resultText(message);
+  const result = message.isError ? troubleText(said) : compactResult(said);
+  told.set(message, result);
+  return result;
+}
+
 function resultText(message: ToolResultMessage): string {
-  return clip(
-    message.content
-      .flatMap((block) => {
-        switch (block.type) {
-          case "text":
-            return [block.text];
-          case "image":
-            return [];
-          default: {
-            const unreachable: never = block;
-            return unreachable;
-          }
+  return message.content
+    .flatMap((block) => {
+      switch (block.type) {
+        case "text":
+          return [block.text];
+        case "image":
+          return [];
+        default: {
+          const unreachable: never = block;
+          return unreachable;
         }
-      })
-      .join("")
-      .trim(),
-    1_200,
-  );
+      }
+    })
+    .join("")
+    .trim();
+}
+
+const THINKING_LIMIT = 6_000;
+
+/** What the model thought, from the blocks it shows. A provider that hides its thinking sends empty ones. */
+function thinkingText(blocks: readonly unknown[]): string {
+  const text = blocks
+    .flatMap((block) => {
+      const item = asRecord(block);
+      return item?.type === "thinking" && item.redacted !== true && typeof item.thinking === "string" ? [item.thinking.trim()] : [];
+    })
+    .filter((thought) => thought.length > 0)
+    .join("\n\n");
+  return clip(text, THINKING_LIMIT);
+}
+
+/** The in-flight thinking, hidden once the answer it belongs to is in the transcript. */
+function partialThinking(live: unknown, turns: readonly ChatStreamTurn[]): string {
+  const thinking = thinkingText(partialBlocks(live));
+  const last = turns[turns.length - 1];
+  return last?.role === "assistant" && last.thinking === thinking ? "" : thinking;
 }
 
 function activityFrom(live: unknown, turns: readonly ChatStreamTurn[]): ChatToolCall[] {
@@ -539,6 +603,8 @@ function activityFrom(live: unknown, turns: readonly ChatStreamTurn[]): ChatTool
     for (const tool of turn.tools) known.add(tool.id);
   }
   const partialCalls = partialToolCalls(live);
+  const asked = asRecord(asRecord(asRecord(live)?.generation)?.message)?.timestamp;
+  const at = typeof asked === "number" ? { at: asked } : {};
   const activity: ChatToolCall[] = [];
   const seen = new Set<string>();
   const slots = asRecord(live)?.tools;
@@ -548,19 +614,20 @@ function activityFrom(live: unknown, turns: readonly ChatStreamTurn[]): ChatTool
       if (!item || typeof item.callId !== "string" || typeof item.name !== "string" || known.has(item.callId)) continue;
       seen.add(item.callId);
       const input = partialCalls.get(item.callId)?.input;
-      const output = typeof item.output === "string" ? clip(item.output.trim(), 1_200) : "";
+      const output = typeof item.output === "string" ? compactResult(item.output) : "";
       activity.push({
         id: item.callId,
         name: item.name,
         status: item.status === "done" ? "done" : "running",
         ...(input ? { input } : {}),
         ...(output ? { result: output } : {}),
+        ...at,
       });
     }
   }
   for (const [id, call] of partialCalls) {
     if (known.has(id) || seen.has(id)) continue;
-    activity.push({ id, name: call.name, status: "running", ...(call.input ? { input: call.input } : {}) });
+    activity.push({ id, name: call.name, status: "running", ...(call.input ? { input: call.input } : {}), ...at });
   }
   return activity;
 }
@@ -590,7 +657,7 @@ function partialBlocks(live: unknown): readonly Record<string, unknown>[] {
 function formatInput(value: unknown): string | undefined {
   const record = asRecord(value);
   if (!record || Object.keys(record).length === 0) return undefined;
-  return clip(JSON.stringify(record), 500);
+  return compactJson(record);
 }
 
 function clip(text: string, max: number): string {

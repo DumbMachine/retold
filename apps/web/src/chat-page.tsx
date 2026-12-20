@@ -1,9 +1,10 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { MessageScroller } from "@/components/agents/message-scroller";
 import { ChatComposer } from "@/components/chat/composer";
-import { ChatTurnView, LiveTurn } from "@/components/chat/turn";
+import { roundFrom, type Live, type Round } from "@/components/chat/steps";
+import { AgentRound, UserTurn } from "@/components/chat/turn";
 import {
   abortChat,
   loadChat,
@@ -21,6 +22,38 @@ import { cn } from "@/lib/utils";
 
 const LIBRARY_TOOLS = new Set(["add_feed", "update_feed", "remove_feed", "sync_feeds", "save_section", "remove_section", "update_brief"]);
 
+const NO_TURNS: readonly ChatTurn[] = [];
+
+type Row = { readonly kind: "user"; readonly key: string; readonly message: ChatTurn } | { readonly kind: "agent"; readonly key: string; readonly round: Round; readonly working: boolean };
+
+/** The transcript as it is drawn: each message of the reader, and after it one round of the agent. The last round carries what is arriving. */
+function rowsFrom(messages: readonly ChatTurn[], live: Live | undefined): readonly Row[] {
+  const rows: Row[] = [];
+  let asked: number | undefined;
+  let ended: number | undefined;
+  let rounds = 0;
+  let turns: ChatTurn[] = [];
+  const close = (arriving?: Live) => {
+    if (turns.length === 0 && !arriving) return;
+    // A message sent while the agent was still busy is not waited for until the round before it ended.
+    const round = roundFrom(turns, asked === undefined ? undefined : Math.max(asked, ended ?? asked), arriving);
+    ended = round.endedAt ?? ended;
+    rows.push({ kind: "agent", key: `round-${rounds++}`, round, working: arriving !== undefined });
+    turns = [];
+  };
+  messages.forEach((message, index) => {
+    if (message.role === "assistant") {
+      turns.push(message);
+      return;
+    }
+    close();
+    asked = message.at;
+    rows.push({ kind: "user", key: turnKey(message, index), message });
+  });
+  close(live);
+  return rows;
+}
+
 export function ChatPage({
   id,
   onSession,
@@ -36,6 +69,10 @@ export function ChatPage({
   const [turns, setTurns] = useState<readonly ChatStreamTurn[]>([]);
   const [synced, setSynced] = useState(false);
   const [partial, setPartial] = useState("");
+  const [thinking, setThinking] = useState("");
+  const [waiting, setWaiting] = useState<string | undefined>();
+  /** How far this device's clock is ahead of the program's. */
+  const [skew, setSkew] = useState(0);
   const [activity, setActivity] = useState<readonly ChatToolCall[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -57,6 +94,8 @@ export function ChatPage({
     setSynced(false);
     syncedRef.current = false;
     setPartial("");
+    setThinking("");
+    setWaiting(undefined);
     setActivity([]);
     setStreaming(false);
     setStreamError(null);
@@ -88,6 +127,11 @@ export function ChatPage({
       syncedRef.current = true;
       setSynced(true);
       setPartial(frame.partial);
+      setThinking(frame.thinking);
+      setWaiting(frame.waiting);
+      // A frame is a few milliseconds old when it gets here. Only a clock that is really off is corrected.
+      const ahead = frame.now === undefined ? 0 : Date.now() - frame.now;
+      setSkew(Math.abs(ahead) > 1_500 ? Math.round(ahead / 1_000) * 1_000 : 0);
       setActivity(frame.activity);
       setStreaming(frame.streaming);
       setStreamError(frame.error ?? null);
@@ -113,10 +157,10 @@ export function ChatPage({
     };
   }, []);
 
-  const settled = synced ? turns : (chat?.messages ?? []);
+  const settled = synced ? turns : (chat?.messages ?? NO_TURNS);
   const echoed = pending !== null && turns.some((turn) => turn.role === "user" && turn.text === pending && (pendingAfter.current === undefined || turn.id > pendingAfter.current));
-  const messages = pending && !echoed ? [...settled, { role: "user" as const, text: pending }] : settled;
-  const settledWorking = messages.some((message) => message.role === "assistant" && message.tools?.some((tool) => tool.status === "running"));
+  const messages = useMemo(() => (pending && !echoed ? [...settled, { role: "user" as const, text: pending }] : settled), [settled, pending, echoed]);
+  const rows = useMemo(() => rowsFrom(messages, streaming || posting ? { partial, thinking, activity } : undefined), [messages, streaming, posting, partial, thinking, activity]);
   const libraryKey = libraryMutationKey(turns, activity);
   const quiet = messages.length === 0 && partial.length === 0;
   onLibraryRef.current = onLibrary;
@@ -144,10 +188,13 @@ export function ChatPage({
       >
         {chat === null && error === null ? <p className="text-sm text-muted-foreground">Opening chat…</p> : null}
         {synced && quiet && !streaming ? <p className="text-center text-sm text-muted-foreground">Ask for anything: follow a site, make a playlist that teaches a subject, or change how stories are told.</p> : null}
-        {messages.map((message, index) => (
-          <ChatTurnView key={turnKey(message, index)} message={message} animateIn={!("id" in message)} />
-        ))}
-        <LiveTurn partial={partial} activity={activity} streaming={streaming} settledWorking={settledWorking} />
+        {rows.map((row) =>
+          row.kind === "user" ? (
+            <UserTurn key={row.key} message={row.message} animateIn={!("id" in row.message)} />
+          ) : (
+            <AgentRound key={row.key} round={row.round} working={row.working} skew={skew} {...(waiting ? { waiting } : {})} />
+          ),
+        )}
         {streamError && partial.length === 0 ? (
           <p role="alert" className="text-sm leading-6 text-destructive">
             {streamError}
@@ -234,7 +281,8 @@ function mergeTurns(current: readonly ChatStreamTurn[], frame: ChatStreamFrame, 
 }
 
 function sameTurn(left: ChatStreamTurn, right: ChatStreamTurn): boolean {
-  if (left.role !== right.role || left.text !== right.text) return false;
+  if (left.role !== right.role || left.text !== right.text || left.at !== right.at) return false;
+  if (left.role === "assistant" && right.role === "assistant" && (left.ms !== right.ms || left.thinking !== right.thinking)) return false;
   const leftTools = left.role === "assistant" ? (left.tools ?? []) : [];
   const rightTools = right.role === "assistant" ? (right.tools ?? []) : [];
   if (leftTools.length !== rightTools.length) return false;
@@ -246,7 +294,9 @@ function sameTurn(left: ChatStreamTurn, right: ChatStreamTurn): boolean {
       tool.name === other.name &&
       tool.status === other.status &&
       tool.input === other.input &&
-      tool.result === other.result
+      tool.result === other.result &&
+      tool.at === other.at &&
+      tool.ms === other.ms
     );
   });
 }

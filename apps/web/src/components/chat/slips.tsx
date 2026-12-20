@@ -2,17 +2,17 @@ import { useState } from "react";
 
 import type { ChatToolCall } from "@/chats";
 import { undoEdges } from "@/bands";
+import { counted, plainText as text, record, wordsNote, writtenWords } from "@/components/chat/steps";
 import { addTitle, dropTitle } from "@/issue";
 import { removeList } from "@/lists";
 import { go } from "@/router";
 import { Agent, type AgentName } from "@/ui";
 
-/** The tools whose success is shown to the reader as a slip. */
-export const SLIP_TOOLS = new Set(["add_feed", "remove_feed", "update_feed", "save_section", "remove_section", "update_brief", "rewrite_section", "create_playlist", "add_to_playlist", "remove_playlist", "add_to_library", "follow_site", "follow_publication", "add_text", "edit_story", "add_story", "remove_story", "add_to_issue", "give_feedback", "update_playlist", "rename_work", "edit_work_story", "retell_work"]);
-
 interface Slip {
   readonly id: string;
   readonly text: string;
+  /** How much of it there is: "8 parts · 5,214 words". */
+  readonly detail?: string;
   readonly undo?: () => Promise<void>;
   readonly link?: { readonly href: string; readonly label: string };
   readonly who?: AgentName;
@@ -31,10 +31,7 @@ function agentFor(tool: string): AgentName {
  * A reply can say anything; a slip is only shown for a tool call that succeeded.
  */
 export function Slips({ tools }: { readonly tools: readonly ChatToolCall[] }) {
-  const slips = tools.flatMap((tool) => {
-    const slip = tool.status === "done" ? slipFor(tool) : undefined;
-    return slip ? [{ ...slip, who: agentFor(tool.name) }] : [];
-  });
+  const slips = slipsFrom(tools);
   if (slips.length === 0) return null;
   return (
     <ul className="flex flex-col card-line overflow-hidden">
@@ -53,6 +50,7 @@ function SlipRow({ slip }: { readonly slip: Slip }) {
       <span className="flex min-w-0 items-center gap-2.5">
         {slip.who ? <Agent who={slip.who} mood={state === "undone" ? "idle" : "happy"} size={28} /> : null}
         <span className={state === "undone" ? "text-muted-foreground line-through" : "font-semibold"}>{slip.text}</span>
+        {slip.detail ? <span className="shrink-0 tabular-nums text-muted-foreground">{slip.detail}</span> : null}
       </span>
       <span className="flex items-center gap-2">
         {error ? <span className="text-xs text-destructive">{error}</span> : null}
@@ -85,6 +83,35 @@ function SlipRow({ slip }: { readonly slip: Slip }) {
       </span>
     </li>
   );
+}
+
+/** One slip for each change. A playlist filled in several goes is one change, and so is one made and then filled. */
+function slipsFrom(tools: readonly ChatToolCall[]): readonly Slip[] {
+  const slips: Slip[] = [];
+  const lists = new Map<string, { at: number; made: boolean; name: string; added: number; words: number }>();
+  for (const tool of tools) {
+    if (tool.status !== "done") continue;
+    const slip = slipFor(tool);
+    if (!slip) continue;
+    const result = record(tool.result);
+    const id = text(result.id);
+    const adding = tool.name === "add_to_playlist";
+    if (id && (adding || tool.name === "create_playlist")) {
+      const list = lists.get(id) ?? { at: slips.length, made: !adding, name: text(result.name) ?? "a playlist", added: 0, words: 0 };
+      if (!lists.has(id)) slips.push({ ...slip, who: agentFor(tool.name) });
+      lists.set(id, list);
+      if (adding) {
+        list.added += Array.isArray(result.added) ? result.added.length : 0;
+        list.words += writtenWords(tool);
+        const first = slips[list.at];
+        const detail = [counted(list.added, list.words > 0 ? "part" : "track"), wordsNote(list.words)].filter(Boolean).join(" · ");
+        if (first) slips[list.at] = { ...first, text: list.made ? `+ New playlist: ${list.name}` : `+ Added to ${list.name}`, detail };
+      }
+      continue;
+    }
+    slips.push({ ...slip, who: agentFor(tool.name) });
+  }
+  return slips;
 }
 
 function slipFor(tool: ChatToolCall): Slip | undefined {
@@ -133,8 +160,7 @@ function slipFor(tool: ChatToolCall): Slip | undefined {
     }
     case "add_to_playlist": {
       const id = text(result.id);
-      const added = typeof result.added === "number" ? result.added : null;
-      return { id: tool.id, text: `+ Added ${added === null ? "" : `${added} `}to ${text(result.name) ?? "a playlist"}`, ...(id ? { link: { href: `/list/${id}`, label: "Open it" } } : {}) };
+      return { id: tool.id, text: `+ Added to ${text(result.name) ?? "a playlist"}`, ...(id ? { link: { href: `/list/${id}`, label: "Open it" } } : {}) };
     }
     case "remove_playlist":
       return { id: tool.id, text: `− Deleted the playlist ${text(result.removed) ?? ""}`.trim() };
@@ -170,19 +196,4 @@ function slipFor(tool: ChatToolCall): Slip | undefined {
     default:
       return undefined;
   }
-}
-
-function record(value: unknown): Record<string, unknown> {
-  if (typeof value === "string") {
-    try {
-      return record(JSON.parse(value) as unknown);
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function text(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }

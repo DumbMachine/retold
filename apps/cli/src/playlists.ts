@@ -233,8 +233,9 @@ export function publishPlaylist(
 }
 
 export async function readPlaylistPage(url: string): Promise<string> {
-  const text = await readPage(url, path.join(agentDirectory(), "articles"));
-  if (!text) throw new PlaylistRequestError("Could not read that page", 502);
+  const read = await readPage(url, { cacheDir: path.join(agentDirectory(), "articles") });
+  if ("trouble" in read) throw new PlaylistRequestError(read.trouble, 502);
+  const { text } = read;
   return text.length > PAGE_LIMIT ? `${text.slice(0, PAGE_LIMIT).trimEnd()}\n\n[The page goes on past here. Add it to the library to hear all of it.]` : text;
 }
 

@@ -40,7 +40,7 @@ interface CacheRecord {
   readonly at: number;
 }
 
-const inflight = new Map<string, Promise<string | undefined>>();
+const inflight = new Map<string, Promise<PageRead>>();
 
 export async function fillItemText(items: readonly RawFeedItem[], options: ArticleOptions): Promise<ItemText[]> {
   const filled = new Array<ItemText>(items.length);
@@ -119,26 +119,35 @@ export function excerpt(value: string | undefined): string | undefined {
   return text.length > 220 ? `${text.slice(0, 217)}...` : text;
 }
 
-export function readPage(url: string, cacheDir: string): Promise<string | undefined> {
-  return fetchArticle(url, { cacheDir });
+/** A page's text, or one sentence saying why there is none. */
+export type PageRead = { readonly text: string } | { readonly trouble: string };
+
+/** Reads a page, and says why when it cannot. */
+export function readPage(url: string, options: ArticleOptions): Promise<PageRead> {
+  return fetchPage(url, options);
 }
 
 async function fetchArticle(link: string | undefined, options: ArticleOptions): Promise<string | undefined> {
+  const read = await fetchPage(link, options);
+  return "text" in read ? read.text : undefined;
+}
+
+async function fetchPage(link: string | undefined, options: ArticleOptions): Promise<PageRead> {
   const url = httpUrl(link);
-  if (!url) return undefined;
+  if (!url) return { trouble: "That is not the address of a web page." };
   const key = url.toString();
   const existing = inflight.get(key);
   if (existing) return existing;
-  const run = fetchArticleOnce(url, options).finally(() => {
+  const run = fetchPageOnce(url, options).finally(() => {
     inflight.delete(key);
   });
   inflight.set(key, run);
   return run;
 }
 
-async function fetchArticleOnce(url: URL, options: ArticleOptions): Promise<string | undefined> {
+async function fetchPageOnce(url: URL, options: ArticleOptions): Promise<PageRead> {
   const cached = await readCache(options.cacheDir, url, options.now ?? Date.now());
-  if (cached !== undefined) return cached;
+  if (cached !== undefined && !asksForPerson(cached)) return { text: cached };
   const fetchImpl = options.fetch ?? fetch;
   let response: Response;
   try {
@@ -150,20 +159,39 @@ async function fetchArticleOnce(url: URL, options: ArticleOptions): Promise<stri
       redirect: "follow",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-  } catch {
-    return undefined;
+  } catch (error: unknown) {
+    return { trouble: error instanceof Error && error.name === "TimeoutError" ? "The site took too long to answer." : "The site could not be reached." };
   }
-  if (!response.ok || !httpUrl(response.url || url.toString())) return undefined;
+  if (!response.ok) return { trouble: refusal(response.status) };
+  if (!httpUrl(response.url || url.toString())) return { trouble: "The page sent the app somewhere it cannot go." };
   const type = response.headers.get("content-type") ?? "";
-  if (type && !/text\/html|application\/xhtml\+xml|text\/plain/i.test(type)) return undefined;
+  if (type && !/text\/html|application\/xhtml\+xml|text\/plain/i.test(type)) return { trouble: "It is a file and not a page of text." };
   // A page can stall after its headers. The time limit then fails the body, and that page is simply not read.
   const bytes = await readLimited(response, HTML_LIMIT).catch(() => undefined);
-  if (!bytes) return undefined;
+  if (!bytes) return { trouble: "The page stopped arriving partway, or is too large." };
   const html = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   const text = /text\/plain/i.test(type) ? plainArticle(html) : extractArticle(html);
-  if (!text) return undefined;
+  if (!text) return { trouble: "The page has no text to read without a browser." };
+  if (asksForPerson(text)) return { trouble: "The site asked for proof that a person is reading, and showed nothing else." };
   await writeCache(options.cacheDir, url, text, options.now ?? Date.now());
-  return text;
+  return { text };
+}
+
+/** Why a site turned the app away, in words. */
+function refusal(status: number): string {
+  if (status === 404 || status === 410) return "There is no page at that address.";
+  if (status === 402) return "The page is only for people who pay.";
+  if (status === 429) return "The site is refusing more visits for now.";
+  if (status >= 500) return "The site is having trouble of its own.";
+  return "The site does not let the app read it.";
+}
+
+/** A page that answers with a check for robots has a little text, none of it what was asked for. */
+export function asksForPerson(text: string): boolean {
+  return (
+    text.length < 800 &&
+    /made by a human|bots use DuckDuckGo|trouble accessing Google Search|verify(?:ing)? (?:that )?you(?:'|’)?(?: a|)re (?:a |not a )?(?:human|robot)|checking your browser|enable javascript and cookies to continue|unusual traffic from your|complete the (?:following |security )?(?:challenge|captcha|check)/i.test(text)
+  );
 }
 
 const TAG = /<(\/?)([a-z][a-z0-9]*)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi;

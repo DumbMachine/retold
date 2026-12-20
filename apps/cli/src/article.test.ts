@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 
-import { cutShort, extractArticle, resolveItemText } from "./article.ts";
+import { cutShort, extractArticle, readPage, resolveItemText } from "./article.ts";
 import { readFeed } from "./feeds.ts";
 import { speechText } from "./tts.ts";
 
@@ -225,3 +226,19 @@ function serve(body: string, type: string): Promise<{ readonly url: string; read
     });
   });
 }
+
+test("a page that cannot be read says why, and a check for robots is not taken for the page", async () => {
+  const cacheDir = await mkdtemp(path.join(tmpdir(), "hello-page-"));
+  const answering = (body: string, init: ResponseInit) => (async () => new Response(body, init)) as typeof fetch;
+  const html = { headers: { "content-type": "text/html" } };
+  const why = async (name: string, fetchImpl: typeof fetch) => {
+    const read = await readPage(`https://example.com/${name}`, { cacheDir, fetch: fetchImpl });
+    return "trouble" in read ? read.trouble : `read: ${read.text}`;
+  };
+  assert.equal(await why("gone", answering("", { status: 404 })), "There is no page at that address.");
+  assert.equal(await why("refused", answering("", { status: 403 })), "The site does not let the app read it.");
+  assert.equal(await why("down", (async () => Promise.reject(new TypeError("fetch failed"))) as typeof fetch), "The site could not be reached.");
+  assert.match(await why("robots", answering("<main><p>Unfortunately, bots use DuckDuckGo too.</p><p>Please complete the following challenge to confirm this search was made by a human.</p></main>", html)), /proof that a person/);
+  assert.match(await why("google", answering("<main><p>If you're having trouble accessing Google Search, please click here, or send feedback.</p></main>", html)), /proof that a person/);
+  assert.match(await why("fine", answering(`<article><p>${"A real sentence about the subject. ".repeat(20)}</p></article>`, html)), /^read: A real sentence/);
+});
