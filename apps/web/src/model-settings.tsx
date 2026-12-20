@@ -615,7 +615,7 @@ function ModelBrowser({
           <Chip label="Chat" on={target === "chat"} onPress={() => onTarget("chat")} />
         </div>
         {providers.length > 1 ? (
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Provider">
+          <div className="-mx-5 scrollbar-hide flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Provider">
             {providers.map((row) => (
               <Chip
                 key={row.id}
