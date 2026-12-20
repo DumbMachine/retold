@@ -9,8 +9,8 @@
 
 ### Everything you meant to read, told as a story.
 
-Retold takes the articles, feeds and books you never get to,<br>
-and **tells them to you out loud**, the way a good storyteller would.
+**Listen to your articles, feeds and books**,<br>
+told the way a good storyteller would tell them.
 
 **[Hear one at retold.dmach.in](https://retold.dmach.in)** · **[Download for Mac](https://github.com/DumbMachine/retold/releases/latest)**
 
