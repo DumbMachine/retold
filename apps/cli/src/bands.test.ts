@@ -100,6 +100,7 @@ test("the triage prompt carries the edges and the other sections, and never who 
   const prompt = triagePrompt(book, industry, gatherCandidates(feeds(), new Set(), now));
   assert.doesNotMatch(prompt, /I run an agent platform/);
   assert.match(prompt, /It is not: Funding rounds\./);
+  assert.match(prompt, /a roundup that covers many things is never joined to a post about one of them/);
   assert.match(prompt, /- Competitors: What rival products shipped\./);
   assert.match(prompt, /0\. \[tc\] \(blurb\) Told/);
 });
