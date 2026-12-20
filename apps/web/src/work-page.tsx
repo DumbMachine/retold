@@ -20,6 +20,15 @@ export function WorkPage({ id }: { readonly id: string }) {
   const player = usePlayer();
   const model = useModel();
   const { work, error, reload } = useWork(id);
+  // A work is named from its address until its page is read and gives the real title. The list in the rail
+  // was made with the first name, so it is told when the name changes.
+  const title = work?.title;
+  const shownTitle = useRef<string | null>(null);
+  useEffect(() => {
+    if (title === undefined) return;
+    if (shownTitle.current !== null && shownTitle.current !== title) window.dispatchEvent(new Event("hello:library"));
+    shownTitle.current = title;
+  }, [title]);
   const [original, setOriginal] = useState(() => readWords() === "original");
   const [asking, setAsking] = useState<"remove" | "over" | null>(null);
   const [renaming, setRenaming] = useState(false);

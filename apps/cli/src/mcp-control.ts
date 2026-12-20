@@ -12,7 +12,7 @@ import { modelStatus } from "./agent.ts";
 import { aheadProgress, pauseAhead, recordAhead } from "./ahead.ts";
 import { addPicked, addWrittenStory, changeStory, findStory, listBands, moveEdges } from "./bands.ts";
 import { listPublications, openPublication, savePublication } from "./discover.ts";
-import { engineStatus } from "./engine.ts";
+import { engineStatus, loadVoice } from "./engine.ts";
 import { agentDirectory, feedSettingsView, listFeedSources, readPost, saveFeedSettings } from "./feeds.ts";
 import { fileFollowed, followAddress, importOpml, toOpml } from "./follow.ts";
 import { dropCover, ensureCover, leftOut, listIssues } from "./issue.ts";
@@ -59,6 +59,16 @@ export function registerControlTools(server: McpServer, options: { readonly loca
     "status",
     { title: "App status", description: "Whether the voice and the model are ready, and how far recording ahead has got.", inputSchema: z.object({}), annotations: read },
     async () => attempt(async () => ok({ voice: { ...(await resolveVoice()), ...engineStatus() }, model: modelStatus(), recordingAhead: aheadProgress() })),
+  );
+
+  server.registerTool(
+    "start_voice",
+    { title: "Start the voice", description: "Start the voice again after it failed to start, or load the model chosen in Settings. Answers at once; status says how far the start has got.", inputSchema: z.object({}) },
+    async () =>
+      attempt(async () => {
+        void loadVoice().catch(() => undefined);
+        return ok({ voice: { ...(await resolveVoice()), ...engineStatus() } });
+      }),
   );
 
   // The player, in the page the reader has open

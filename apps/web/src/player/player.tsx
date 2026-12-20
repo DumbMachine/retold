@@ -198,11 +198,15 @@ export function PlayerProvider({ children }: { readonly children: ReactNode }) {
       };
     }
     timers.push(window.setTimeout(() => !over && setWaitNote("Still getting the voice ready…"), 8_000));
+    let startingNote: string | null = null;
     const check = () => {
       if (over) return;
       fetch("/api/status")
-        .then((response) => response.json() as Promise<{ voice?: { state?: string } }>)
-        .then((status) => status.voice?.state ?? "unknown")
+        .then((response) => response.json() as Promise<{ voice?: { state?: string; detail?: string | null } }>)
+        .then((status) => {
+          startingNote = typeof status.voice?.detail === "string" ? status.voice.detail : null;
+          return status.voice?.state ?? "unknown";
+        })
         .catch(() => "unreachable")
         .then((voice) => {
           if (over) return;
@@ -213,7 +217,8 @@ export function PlayerProvider({ children }: { readonly children: ReactNode }) {
             return;
           }
           if (voice === "starting") {
-            setWaitNote("The voice is starting. The first start can take a few minutes.");
+            // The program says how far the first start has got ("Downloading the voice: 120 of 330 MB."), so the wait does too.
+            setWaitNote(startingNote ?? "The voice is starting. The first start can take a few minutes.");
             timers.push(window.setTimeout(check, 10_000));
             return;
           }

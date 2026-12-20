@@ -119,10 +119,13 @@ export function App() {
     }
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("hello:lists", refresh);
+    // Sent when something in the library is added, renamed or removed, so the rail shows it as it is.
+    window.addEventListener("hello:library", refresh);
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("hello:lists", refresh);
+      window.removeEventListener("hello:library", refresh);
     };
   }, [path]);
 

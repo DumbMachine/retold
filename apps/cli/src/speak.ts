@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 
-import { EngineError, engineLastLine, ensureEngine, stopEngine } from "./engine.ts";
+import { EngineError, engineLastLine, ensureEngine, loadVoice, setWarmup, stopEngine } from "./engine.ts";
 import { agentDirectory } from "./feeds.ts";
 import { findSpeech, resolveVoice, saveSpeech } from "./speech.ts";
-import { TtsError, recordingIdentity, speakPiece, speechText, voiceFor, type Voice } from "./tts.ts";
+import { TtsError, recordingIdentity, speakAt, speakPiece, speechText, voiceFor, type Voice } from "./tts.ts";
 
 // An article is spoken in pieces. The first piece is a sentence or two, so
 // sound starts after those instead of after the whole article. Each piece
@@ -64,12 +64,18 @@ const failures = new Map<string, { readonly message: string; readonly at: number
 
 // The saved file when there is one. Otherwise the recording being made, which
 // starts now if nobody had asked for it yet.
-/** Loads the chosen model by speaking one word, so the first play does not wait for it. */
-export function warmVoice(voice: Voice): void {
-  void ensureEngine()
-    .then(() => speakPiece("Ready.", AbortSignal.timeout(120_000), voice))
-    .then((response) => response.arrayBuffer())
-    .catch(() => undefined);
+// The engine speaks one word before it says it is ready, so the model is downloaded and loaded before the first play.
+setWarmup({
+  model: async () => (await resolveVoice()).model,
+  speak: async (base, signal) => {
+    const response = await speakAt(base, "Ready.", signal, await resolveVoice());
+    await response.arrayBuffer();
+  },
+});
+
+/** Loads the chosen model (starting the engine if it is not running), so the first play does not wait for it. */
+export function warmVoice(_voice?: Voice): void {
+  void loadVoice().catch(() => undefined);
 }
 
 export async function openSpeech(text: string, urgent: boolean, root = agentDirectory()): Promise<OpenedSpeech> {

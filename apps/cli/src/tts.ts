@@ -102,6 +102,11 @@ export async function speakPiece(text: string, signal: AbortSignal, voice: Voice
   } catch (error: unknown) {
     throw new TtsError(error instanceof EngineError ? error.message : "The voice did not start.", 503);
   }
+  return speakAt(base, text, signal, voice);
+}
+
+/** Asks an engine that is already running for one piece. */
+export async function speakAt(base: string, text: string, signal: AbortSignal, voice: Voice): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${base}/audio/speech`, {

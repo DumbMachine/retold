@@ -22,7 +22,7 @@ import { addItems, appendTracks, createList, likedKeys, listLists, ListRequestEr
 import { addFile, addFromAddress, importLinks, issuePost, detailOf as workDetail, drawnKeys, LibraryRequestError, listWorks, readPassage, readPassageRange, readUnits, readWork, removeWork, renameWork, resumeLibrary, resumeWork, retellWork, setRetelling, summaryOf as workSummary, wantStory } from "./library.ts";
 import { dropCover, ensureCover, leftOut, listIssues, readIssue, standTitles } from "./issue.ts";
 import { listPublications, openPublication, publicationText, savePublication } from "./discover.ts";
-import { engineStatus } from "./engine.ts";
+import { engineStatus, loadVoice, type EngineStatus } from "./engine.ts";
 import { FaviconError, loadFavicon } from "./favicon.ts";
 import {
   addFeed,
@@ -145,6 +145,17 @@ export async function startServer(options: { readonly host: string; readonly por
 
       if (url.pathname === "/api/status") {
         sendJson(response, 200, { ok: true, runtime: runtimeKind(), voice: voiceStatus(await resolveVoice()), model: modelStatus() });
+        return;
+      }
+
+      // Try again on a voice that did not start. It answers at once; /api/status says how the start goes.
+      if (url.pathname === "/api/voice/start") {
+        if (request.method !== "POST") {
+          sendJson(response, 405, { error: "Use POST" });
+          return;
+        }
+        void loadVoice().catch(() => undefined);
+        sendJson(response, 202, { voice: voiceStatus(await resolveVoice()) });
         return;
       }
 
@@ -1111,15 +1122,19 @@ export interface VoiceStatus {
   readonly label: string;
   readonly state: "ready" | "starting" | "off" | "failed";
   readonly detail: string | null;
+  readonly stage: EngineStatus["stage"];
+  readonly done: number | null;
+  readonly total: number | null;
+  readonly fraction: number | null;
+  readonly retryable: boolean;
+  readonly log: string | null;
 }
 
-// Starts the engine and speaks one word, which is thrown away. That loads the
-// model and everything around it, so the first play does not wait several
-// seconds for them.
+// Where the voice is: while it starts, the stage and how much of it has arrived, so the page can show a bar.
 function voiceStatus(voice: Voice): VoiceStatus {
   const engine = engineStatus();
   const state = engine.state === "unavailable" ? "failed" : engine.state;
-  return { label: voice.model, state, detail: engine.detail };
+  return { label: voice.model, state, detail: engine.detail, stage: engine.stage, done: engine.done, total: engine.total, fraction: engine.fraction, retryable: engine.retryable, log: engine.log };
 }
 
 /** The line between the player in an open page and the tools that drive it. */

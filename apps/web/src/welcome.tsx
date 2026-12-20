@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type CSSPropert
 import { createPortal } from "react-dom";
 
 import { openAdd } from "@/add-sheet";
+import { SystemStatusNote, useSystemStatus } from "@/components/system-status";
 import { Agent, Cover, Mark } from "@/ui";
 import { cn } from "cn";
 
@@ -107,6 +108,7 @@ export function Welcome() {
 
 function Flow({ flow }: { readonly flow: WelcomeFlow }) {
   const [at, setAt] = useState(0);
+  const status = useSystemStatus();
   const steps = flow === "tour" ? tourSteps() : clipperSteps();
   const step = steps[at] ?? steps[0]!;
   const last = at === steps.length - 1;
@@ -201,6 +203,8 @@ function Flow({ flow }: { readonly flow: WelcomeFlow }) {
           ) : null}
         </div>
         {step.note ? <p className="-mt-3 text-sm text-muted-foreground">{step.note}</p> : null}
+        {/* The first start downloads the voice while the tour is open, so the tour says how far it has got. */}
+        <SystemStatusNote status={status} className="mx-0 my-0" />
       </main>
     </div>
   );

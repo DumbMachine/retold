@@ -5,6 +5,7 @@ import { createServer } from "node:net";
 import path from "node:path";
 
 import { agentDirectory } from "./feeds.ts";
+import { InstallTally, failureSentence, modelBytes, modelCached, modelSize, repoOf, setupSentence, type SetupStage } from "./voice-setup.ts";
 
 // The voice is a speech process this program starts, watches, and
 // stops. The page and the rest of the CLI never see its port. Today that
@@ -14,7 +15,25 @@ export type EngineState = "unavailable" | "off" | "starting" | "ready" | "failed
 
 export interface EngineStatus {
   readonly state: EngineState;
+  /** One plain sentence: how far a start has got, or why it failed. */
   readonly detail: string | null;
+  /** While starting: fetching what the process needs, fetching the model, or loading it. */
+  readonly stage: SetupStage | null;
+  /** Bytes of this stage's download that have arrived, and of all of it, when known. */
+  readonly done: number | null;
+  readonly total: number | null;
+  /** How far this stage has got, 0 to 1, never going back; null when it cannot be told. */
+  readonly fraction: number | null;
+  /** Whether trying again could help (not on a Mac that cannot run the voice). */
+  readonly retryable: boolean;
+  /** The engine's last line of output, for whoever is fixing it. */
+  readonly log: string | null;
+}
+
+/** Loads the chosen model by speaking a word to a running engine. speak.ts sets it, since it knows the voice. */
+export interface Warmup {
+  readonly model: () => Promise<string>;
+  readonly speak: (base: string, signal: AbortSignal) => Promise<void>;
 }
 
 export class EngineError extends Error {
@@ -56,6 +75,35 @@ let state: EngineState = "off";
 let detail: string | null = null;
 let starting: Promise<string> | null = null;
 let stopping = false;
+let stage: SetupStage | null = null;
+let done: number | null = null;
+let total: number | null = null;
+let fraction: number | null = null;
+let tally = new InstallTally();
+let warmup: Warmup | null = null;
+/** The model the running engine has spoken with, so a settings save that keeps it loads nothing. */
+let loaded: string | null = null;
+
+export function setWarmup(next: Warmup): void {
+  warmup = next;
+}
+
+function setStage(next: SetupStage | null): void {
+  if (next !== stage) fraction = null;
+  stage = next;
+  if (next !== "install") {
+    done = null;
+    total = null;
+  }
+  detail = setupSentence(stage, done, total);
+}
+
+function setBytes(arrived: number | null, of: number | null): void {
+  done = arrived;
+  total = of;
+  if (arrived !== null && of) fraction = Math.max(fraction ?? 0, Math.min(1, arrived / of));
+  detail = setupSentence(stage, done, total);
+}
 let tail: string[] = [];
 
 // Tests speak to a stand-in instead of starting the real process.
@@ -75,8 +123,9 @@ export function engineSupported(): string | null {
 
 export function engineStatus(): EngineStatus {
   const unsupported = engineSupported();
-  if (unsupported) return { state: "unavailable", detail: unsupported };
-  return { state, detail };
+  if (unsupported) return { state: "unavailable", detail: unsupported, stage: null, done: null, total: null, fraction: null, retryable: false, log: null };
+  const starting = state === "starting";
+  return { state, detail, stage: starting ? stage : null, done: starting ? done : null, total: starting ? total : null, fraction: starting ? fraction : null, retryable: true, log: lastLine() };
 }
 
 // Resolves with the base URL once the speech process answers. A second caller
@@ -101,6 +150,7 @@ export function stopEngine(): void {
   base = null;
   state = "off";
   detail = null;
+  stage = null;
   if (current) endProcess(current);
 }
 
@@ -119,8 +169,9 @@ function endProcess(target: ChildProcess): void {
 async function startEngine(): Promise<string> {
   stopping = false;
   state = "starting";
-  detail = "Starting the voice. The first start can take a few minutes.";
   tail = [];
+  tally = new InstallTally();
+  setStage("install");
   const home = path.join(agentDirectory(), "voice");
   try {
     await mkdir(home, { recursive: true });
@@ -149,7 +200,8 @@ async function startEngine(): Promise<string> {
       base = null;
       if (stopping) return;
       state = "failed";
-      detail = `The voice stopped. ${lastLine() ?? "It gave no reason."}`;
+      stage = null;
+      detail = "The voice stopped.";
       // A voice that died while it was working is started again now, so the next play does not wait for the start.
       if (wasReady && revived.filter((at) => Date.now() - at < REVIVE_WINDOW_MS).length < REVIVE_LIMIT) {
         revived.push(Date.now());
@@ -164,7 +216,7 @@ async function startEngine(): Promise<string> {
     for (;;) {
       if (spawnError) throw new EngineError(spawnFailure(spawnError));
       if (started.exitCode !== null || started.signalCode !== null) {
-        throw new EngineError(`The voice did not start. ${lastLine() ?? "It gave no reason."}`);
+        throw new EngineError(failureSentence(tail));
       }
       if (child !== started) throw new EngineError("The voice was stopped.");
       if (await answers(url)) break;
@@ -174,30 +226,115 @@ async function startEngine(): Promise<string> {
       }
       await delay(300);
     }
+    // Ready means it can speak: the model is fetched and loaded first, and the page shows how far that has got.
+    await loadModel(`${url}/v1`, started, deadline);
+    if (child !== started) throw new EngineError(started.exitCode !== null || started.signalCode !== null ? failureSentence(tail) : "The voice was stopped.");
     base = `${url}/v1`;
     wasReady = true;
     state = "ready";
+    stage = null;
     detail = null;
     return base;
   } catch (error: unknown) {
     if (!stopping) {
       state = "failed";
+      stage = null;
       detail = error instanceof Error && error.message ? error.message : "The voice did not start.";
     }
     throw error instanceof EngineError ? error : new EngineError(detail ?? "The voice did not start.");
   }
 }
 
+// Output comes in chunks that can end partway through a line, so the end of each chunk waits for the next.
+const partial = new WeakMap<ChildProcess, string>();
+
 function note(from: ChildProcess, chunk: Buffer): void {
   if (child !== from) return;
-  for (const raw of chunk.toString("utf8").split(/[\r\n]+/)) {
+  const lines = ((partial.get(from) ?? "") + chunk.toString("utf8")).split(/[\r\n]+/);
+  partial.set(from, lines.pop() ?? "");
+  for (const raw of lines) {
     const line = raw.replace(/\u001b\[[0-9;]*[A-Za-z]/g, "").trim();
     if (!line) continue;
+    // What a start did goes to the log, so a start that went wrong can be read afterwards.
+    if (state === "starting") console.log(`[voice] ${line.slice(0, 200)}`);
     tail.push(line.slice(0, 200));
     if (tail.length > TAIL_LINES) tail.shift();
-    // uv prints what it is installing the first time. Show that instead of a bare spinner.
-    if (state === "starting") detail = `Starting the voice. ${line.slice(0, 120)}`;
+    // uv says what it is downloading the first time. Count it in megabytes instead of showing its lines.
+    if (state === "starting" && stage === "install" && tally.read(line)) {
+      const seen = tally.progress();
+      setBytes(seen.done, seen.total > 0 ? seen.total : null);
+      if (tally.installed) fraction = 1;
+    }
   }
+}
+
+// Speaks one word to an engine that answers, so the model is downloaded and loaded before it is called ready.
+// While it downloads, the model's folder is measured each second against the size Hugging Face lists for it.
+// A word that fails does not fail the start: the engine answers, and playing says what the model did.
+async function loadModel(at: string, owner: ChildProcess, deadline: number): Promise<void> {
+  const chosen = warmup;
+  if (!chosen) return;
+  const model = await chosen.model().catch(() => "");
+  const repo = repoOf(model);
+  const fetching = repo !== null && !(await modelCached(repo));
+  setStage(fetching ? "model" : "load");
+  const stop = new AbortController();
+  let size: number | null = null;
+  let timer: NodeJS.Timeout | null = null;
+  if (fetching && repo) {
+    void modelSize(repo, AbortSignal.any([stop.signal, AbortSignal.timeout(15_000)])).then((found) => {
+      size = found;
+    });
+    const measure = async () => {
+      const arrived = await modelBytes(repo);
+      if (stop.signal.aborted || stage !== "model") return;
+      // Once every byte is here what is left is loading it, which takes most of a minute the first time.
+      if (size !== null && arrived >= size) {
+        setStage("load");
+        return;
+      }
+      setBytes(arrived, size);
+      timer = setTimeout(() => void measure(), 1_000);
+    };
+    void measure();
+  }
+  try {
+    loaded = null;
+    await chosen.speak(at, AbortSignal.any([stop.signal, AbortSignal.timeout(Math.max(60_000, deadline - Date.now()))]));
+    loaded = model;
+  } catch (error: unknown) {
+    if (child === owner) console.error(`[voice] the first word failed: ${error instanceof Error ? error.message : String(error)}; the engine said: ${lastLine() ?? "nothing"}`);
+  } finally {
+    stop.abort();
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * Loads the voice chosen in Settings. A running engine loads it now and says so; one that is not running starts.
+ * Either way the next piece waits for it.
+ */
+export async function loadVoice(): Promise<string> {
+  if (standIn) return standIn;
+  const running = child;
+  if (state !== "ready" || !base || !running) return ensureEngine();
+  const wanted = await warmup?.model().catch(() => null);
+  if (!wanted || wanted === loaded || state !== "ready" || !base) return ensureEngine();
+  const at = base;
+  state = "starting";
+  const run = loadModel(at, running, Date.now() + START_LIMIT_MS)
+    .then(() => {
+      if (child !== running) throw new EngineError("The voice stopped.");
+      state = "ready";
+      stage = null;
+      detail = null;
+      return at;
+    })
+    .finally(() => {
+      if (starting === run) starting = null;
+    });
+  starting = run;
+  return run;
 }
 
 /** The engine's last line of output, for the log when a recording breaks off. */
