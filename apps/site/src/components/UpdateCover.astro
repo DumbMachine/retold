@@ -1,0 +1,441 @@
+---
+/**
+ * The cover of one update: a picture, not a page. The Echo R in the corner, a headline with its key words on a
+ * saffron marker, and the app on the right, drawn as it looks. Everything is sized from the cover's own width
+ * (cqi), so it scales like an image wherever it is placed.
+ *
+ *   <UpdateCover headline="Told the way *you'd say it*." visual="ear" tone="var(--salmon)" />
+ *
+ * headline  *words* between stars go on the marker.
+ * visual    "ear" (0.3.0), "start", "whole", "stories", "first"; anything else draws the version large.
+ * tone      a Stages colour for the shape behind the visual.
+ */
+import Mark from "./Mark.astro";
+import Iphone from "./devices/Iphone.astro";
+import Icon from "./Icon.astro";
+
+interface Props {
+  headline: string;
+  visual?: string;
+  tone?: string;
+  version?: string;
+}
+const { headline, visual = "", tone = "var(--lavender)", version = "" } = Astro.props;
+const parts = headline.split(/\*([^*]+)\*/);
+---
+
+<div class="cover" style={`--tone:${tone}`} role="img" aria-label={headline.replace(/\*/g, "")}>
+  <span class="blob" aria-hidden="true"></span>
+  <span class="logo"><Mark size="1.25em" wordmark /></span>
+  <p class="headline" aria-hidden="true">
+    {parts.map((part, index) => (index % 2 ? <span class="marker">{part}</span> : part))}
+  </p>
+
+  {
+    visual === "ear" ? (
+      <>
+        <div class="phone">
+          <Iphone font="5.2cqi" label="">
+            <div class="np">
+              <p class="np-top">
+                <Icon name="chevron-down" size="1.1em" stroke={3} />
+                <span>Q3 results</span>
+                <span class="np-dots">•••</span>
+              </p>
+              <div class="np-words">
+                <p>Example Corp’s quarter</p>
+                <p>ended with revenue of</p>
+                <p class="lit">a little over 122 million dollars.</p>
+                <p>A year earlier it was</p>
+                <p>just under 82 million,</p>
+                <p class="far">so it grew by just under half.</p>
+              </div>
+              <div class="np-bar">
+                <span class="np-track"><i></i></span>
+                <span class="np-play"><Icon name="pause" size="0.9em" fill /></span>
+              </div>
+            </div>
+          </Iphone>
+        </div>
+        <div class="sticker">
+          <span class="tag">Read out</span>
+          <s>one hundred twenty-two million, five hundred seventy thousand, one hundred twenty-eight dollars</s>
+        </div>
+      </>
+    ) : visual === "start" ? (
+      <div class="stack">
+        <div class="ui-card">
+          <span class="tag">The voice</span>
+          <b>Downloading the voice</b>
+          <span class="bar"><i style="width:34%"></i></span>
+          <span class="small">120 MB of 355 MB</span>
+        </div>
+        <div class="ui-card pill">
+          <span class="ok"><Icon name="check" size="1em" stroke={3.4} /></span>
+          <b>Voice ready</b>
+        </div>
+      </div>
+    ) : visual === "whole" ? (
+      <div class="stack">
+        <div class="ui-card page">
+          {[92, 100, 84, 97, 76, 100, 88, 64].map((width) => (
+            <span class="line" style={`width:${width}%`} />
+          ))}
+          <span class="told-bar" />
+        </div>
+        <div class="ui-card pill">
+          <span class="ok"><Icon name="check" size="1em" stroke={3.4} /></span>
+          <b>Told to the last line</b>
+        </div>
+      </div>
+    ) : visual === "stories" ? (
+      <div class="stack">
+        <div class="ui-card row">
+          <span class="tile">SH</span>
+          <span class="row-text">
+            <b>The ice closes in</b>
+            <span class="small">Story 1 of 6 · 4 min</span>
+          </span>
+          <span class="np-play"><Icon name="play" size="0.9em" fill /></span>
+        </div>
+        <div class="ui-card pill">
+          <span class="retell">Retell</span>
+          <span class="small">about 4 calls</span>
+        </div>
+      </div>
+    ) : visual === "first" ? (
+      <div class="stack">
+        <div class="menubar">
+          <span class="dot" />
+          <span class="dot" />
+          <span class="dot" />
+          <span class="r"><Mark size="1em" /></span>
+        </div>
+        <div class="ui-card row">
+          <span class="tile night">DI</span>
+          <span class="row-text">
+            <b>Your daily issue</b>
+            <span class="small">8 stories · 31 min</span>
+          </span>
+          <span class="np-play"><Icon name="play" size="0.9em" fill /></span>
+        </div>
+      </div>
+    ) : (
+      <p class="big-version" aria-hidden="true">{version}</p>
+    )
+  }
+</div>
+
+<style>
+  .cover {
+    container-type: inline-size;
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    isolation: isolate;
+  }
+
+  /* A big soft shape in the update's colour, with the echo's ring behind it. */
+  .blob {
+    position: absolute;
+    right: -10cqi;
+    top: 10cqi;
+    width: 62cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--tone);
+    box-shadow: 2.4cqi 1.8cqi 0 color-mix(in oklab, var(--echo) 22%, transparent);
+    z-index: -1;
+  }
+
+  .logo {
+    position: absolute;
+    left: 6cqi;
+    top: 5.6cqi;
+    font-size: 2.6cqi;
+  }
+
+  .headline {
+    position: absolute;
+    left: 6cqi;
+    top: 17cqi;
+    width: 46cqi;
+    font: 800 6.4cqi/1.08 var(--display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .marker {
+    background: var(--pen);
+    color: #1c2a66;
+    padding: 0 0.12em;
+    margin: 0 -0.04em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    box-shadow: 0.07em 0.06em 0 var(--echo);
+    border-radius: 0.08em;
+  }
+
+  .tag {
+    display: block;
+    font: 800 1.15cqi/1 var(--body);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .small {
+    font-size: 1.5cqi;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* 0.3.0: a phone in Now Playing's words view, the read-out version struck on a sticker beside it. */
+  .phone {
+    position: absolute;
+    right: 11cqi;
+    top: 5.5cqi;
+    width: 24cqi;
+    transform: rotate(3deg);
+  }
+  .np {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 2.6em 1.1em 1.4em;
+    background: var(--paper);
+  }
+  .np-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: 800 0.62em/1 var(--body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .np-dots {
+    letter-spacing: 0.1em;
+  }
+  .np-words {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.28em;
+    font: 700 1.02em/1.18 var(--display);
+    letter-spacing: -0.02em;
+    color: color-mix(in oklab, var(--ink) 26%, transparent);
+  }
+  .np-words .lit {
+    margin-block: 0.2em;
+    font-size: 1.32em;
+    line-height: 1.08;
+    color: var(--ink);
+  }
+  .np-words .far {
+    color: color-mix(in oklab, var(--ink) 14%, transparent);
+  }
+  .np-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+  }
+  .np-track {
+    flex: 1;
+    height: 0.32em;
+    border-radius: 99px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .np-track i {
+    display: block;
+    width: 38%;
+    height: 100%;
+    background: var(--pen);
+    border-radius: 99px;
+  }
+  .np-play {
+    display: grid;
+    place-items: center;
+    width: 2.3em;
+    height: 2.3em;
+    border-radius: 50%;
+    background: var(--pen);
+    color: #1c2a66;
+    box-shadow: 0.14em 0.12em 0 var(--echo);
+    flex: none;
+  }
+
+  .sticker {
+    position: absolute;
+    left: 6cqi;
+    bottom: 7cqi;
+    width: 40cqi;
+    padding: 2cqi 2.4cqi;
+    border-radius: 1.8cqi;
+    background: var(--card);
+    border: 0.25cqi solid var(--line);
+    box-shadow: 0.7cqi 0.55cqi 0 var(--line);
+    transform: rotate(-2deg);
+  }
+  .sticker s {
+    display: block;
+    margin-top: 1cqi;
+    font-size: 1.75cqi;
+    line-height: 1.4;
+    color: var(--muted);
+    text-decoration-color: var(--salmon);
+    text-decoration-thickness: 0.22cqi;
+  }
+
+  /* The other releases: a card or two of the app, floating on the shape. */
+  .stack {
+    position: absolute;
+    right: 7cqi;
+    top: 50%;
+    width: 38cqi;
+    transform: translateY(-42%);
+    display: grid;
+    gap: 2.2cqi;
+    justify-items: end;
+  }
+  .ui-card {
+    width: 100%;
+    display: grid;
+    gap: 1.1cqi;
+    padding: 2.4cqi 2.6cqi;
+    border-radius: 2cqi;
+    background: var(--card);
+    border: 0.25cqi solid var(--line);
+    box-shadow: 0.8cqi 0.65cqi 0 var(--echo);
+    font-size: 1.9cqi;
+  }
+  .ui-card b {
+    font: 800 2.3cqi/1.1 var(--display);
+    letter-spacing: -0.02em;
+  }
+  .bar {
+    height: 1cqi;
+    border-radius: 99px;
+    background: var(--muted-bg);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--pen);
+    border-radius: 99px;
+  }
+  .ui-card.pill {
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 1.2cqi;
+    padding: 1.4cqi 2.2cqi;
+    border-radius: 99px;
+    transform: rotate(-2deg);
+  }
+  .ok {
+    display: grid;
+    place-items: center;
+    width: 3cqi;
+    height: 3cqi;
+    border-radius: 50%;
+    background: var(--sage);
+    color: #1c2a66;
+    font-size: 1.8cqi;
+  }
+  .page {
+    position: relative;
+    gap: 1.3cqi;
+    padding-left: 4.4cqi;
+  }
+  .line {
+    display: block;
+    height: 1cqi;
+    border-radius: 99px;
+    background: var(--muted-bg);
+  }
+  .told-bar {
+    position: absolute;
+    left: 2cqi;
+    top: 2.4cqi;
+    bottom: 2.4cqi;
+    width: 0.8cqi;
+    border-radius: 99px;
+    background: var(--pen);
+  }
+  .row {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 1.8cqi;
+  }
+  .row-text {
+    display: grid;
+    gap: 0.5cqi;
+  }
+  .row .np-play {
+    font-size: 2cqi;
+  }
+  .tile {
+    display: grid;
+    place-items: center;
+    width: 6.4cqi;
+    height: 6.4cqi;
+    border-radius: 1.6cqi;
+    background: var(--sage);
+    color: #1c2a66;
+    font: 800 2.2cqi/1 var(--display);
+    text-shadow: 0.06em 0.045em 0 #fff;
+  }
+  .tile.night {
+    background: #1c2a66;
+    color: #f0a531;
+    text-shadow: 0.06em 0.045em 0 #b7a6dc;
+  }
+  .retell {
+    padding: 0.9cqi 1.8cqi;
+    border-radius: 1.2cqi;
+    background: var(--pen);
+    color: #1c2a66;
+    font: 800 1.6cqi/1 var(--body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: 0.4cqi 0.3cqi 0 var(--echo);
+  }
+  .menubar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 1cqi;
+    padding: 1.2cqi 2cqi;
+    border-radius: 1.4cqi;
+    background: color-mix(in oklab, var(--card) 85%, transparent);
+    border: 0.25cqi solid var(--line);
+    font-size: 2.6cqi;
+  }
+  .menubar .dot {
+    width: 1.2cqi;
+    height: 1.2cqi;
+    border-radius: 50%;
+    background: var(--input);
+  }
+  .menubar .r {
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+  }
+
+  .big-version {
+    position: absolute;
+    right: 9cqi;
+    top: 50%;
+    transform: translateY(-50%);
+    font: 800 16cqi/1 var(--display);
+    letter-spacing: -0.06em;
+    color: #1c2a66;
+    text-shadow: 0.04em 0.03em 0 var(--pen);
+  }
+</style>

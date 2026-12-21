@@ -30,8 +30,9 @@ The story comes from Shackleton's *South* (1919, public domain). `src/story.ts` 
 | Path | Role |
 | --- | --- |
 | `src/pages/index.astro` | The page, its copy and its layout. `DOWNLOAD` at the top is where Get Retold leads. |
-| `src/pages/changelog.astro` | What's new (`/changelog`): `CHANGELOG.md` from the root of the repo, rendered as it is, under the newest release's highlight. The footer links to it. |
-| `src/components/EarInfographic.astro` | 0.3.0's highlight: written for the ear, before and after. Every line is the teller's real output on one sample paragraph, so a line is changed only to another it really wrote. |
+| `src/pages/changelog.astro` | The changelog (`/changelog`, linked in the header and the footer): the latest update as a feature, the same phrases read out and retold, then every version as a card with its picture and its notes. |
+| `src/changelog.ts` | Reads `CHANGELOG.md` into versions: the number and date from each `##` heading, the line under it as the headline (`*words*` go on the saffron marker), and its bullets. `COVERS` gives each version its picture and colour; a version not listed gets its number, large. |
+| `src/components/UpdateCover.astro` | One update's picture: the Echo R, the headline with its marker, and the app drawn on a Stages shape. Sized from its own width, so it scales like an image. |
 | `src/styles/global.css` | The app's tokens (Stages, the echo, the room by day and night), device frames, and the parts drawn inside screens. |
 | `src/components/devices` | `Mac`, `Ipad` and `Iphone`. A screen is a CSS container, so what is in it is sized in em from the screen's width. |
 | `src/story.ts`, `public/audio` | The story, the same moment as a summary and as a story, and their recordings. |

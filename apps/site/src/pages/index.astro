@@ -39,8 +39,11 @@ const mcp = `{
 >
   <header class="nav">
     <div class="wrap nav-in">
-      <a href="#top" class="brand" aria-label="Retold, to the top"><Mark size="30px" wordmark /></a>
-      <a class="btn solid small" href={DOWNLOAD}>Get Retold</a>
+      <a href="#top" class="brand" aria-label="Retold, to the top"><Mark size="1.3em" wordmark /></a>
+      <div class="nav-links">
+        <a class="nav-link" href="/changelog">Changelog</a>
+        <a class="btn solid small" href={DOWNLOAD}>Get Retold</a>
+      </div>
     </div>
   </header>
 
@@ -197,9 +200,29 @@ const mcp = `{
     justify-content: space-between;
     padding-block: 12px;
   }
-  .brand {
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2.4vw, 26px);
+  }
+  .nav-link {
+    font: 700 15px/1 var(--body);
+    color: var(--muted);
     text-decoration: none;
-    font-size: 23px;
+  }
+  .nav-link:hover {
+    color: var(--ink);
+  }
+  .nav-link[aria-current="page"] {
+    color: var(--ink);
+  }
+  /* The logo is a box centred on the mark, not a line of text, so it lines up with the links and the button. */
+  .brand {
+    display: flex;
+    align-items: center;
+    line-height: 1;
+    text-decoration: none;
+    font-size: clamp(19px, 2vw, 23px);
   }
   .btn.small {
     padding: 11px 16px;
