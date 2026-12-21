@@ -3,6 +3,9 @@
  *
  * Chip({ label, on, onPress, count? })
  *   A filter. `on` is the chosen one.
+ * Toggle({ label, value, options, onChange })
+ *   One control for one of two or three ways, drawn as Now Playing's visuals and words switch. Each option is
+ *   { value, name, icon?, text? }: name is what a screen reader and a hover say, text is shown beside the icon.
  * ProgressBar({ value?, label?, detail?, size? })
  *   value 0..1; leave it out for work whose length is not known (it slides). label is said at the left
  *   ("Written 90 of 142 stories"), detail at the right ("about 6 min left"). size "sm" (2 px) | "md" (6 px).
@@ -20,20 +23,45 @@ import { useState, type ReactNode } from "react";
 
 import { cn } from "cn";
 
-/** icon goes before the label; name is what a screen reader says when the icon stands in for a word. */
-export function Chip({ label, on, onPress, count, icon, name }: { readonly label: string; readonly on: boolean; readonly onPress: () => void; readonly count?: number; readonly icon?: ReactNode; readonly name?: string }) {
+export function Chip({ label, on, onPress, count }: { readonly label: string; readonly on: boolean; readonly onPress: () => void; readonly count?: number }) {
   return (
     <button
       type="button"
       aria-pressed={on}
-      {...(name ? { "aria-label": name, title: name } : {})}
       className={cn("lip-sm mb-[3px] inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border-2 px-3.5 text-[0.875rem] font-extrabold", on ? "chosen [--lip-colour:var(--pen-line)]" : "border-line bg-card text-muted-foreground [@media(hover:hover)]:hover:bg-muted")}
       onClick={onPress}
     >
-      {icon}
       {label}
       {count !== undefined ? <span className={cn("tabular-nums", on ? "opacity-75" : "text-muted-foreground/70")}>{count}</span> : null}
     </button>
+  );
+}
+
+export interface ToggleOption<T extends string> {
+  readonly value: T;
+  readonly name: string;
+  readonly icon?: ReactNode;
+  readonly text?: string;
+}
+
+export function Toggle<T extends string>({ label, value, options, onChange, className }: { readonly label: string; readonly value: T; readonly options: readonly ToggleOption<T>[]; readonly onChange: (value: T) => void; readonly className?: string }) {
+  return (
+    <div role="group" aria-label={label} data-ui="toggle" className={cn("inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border-2 border-line bg-muted p-0.5", className)}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          aria-label={option.name}
+          title={option.name}
+          className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.875rem] font-bold tabular-nums transition-colors", value === option.value ? "bg-card text-pen-ink shadow-[0_1px_0_var(--line)]" : "text-muted-foreground")}
+          onClick={() => onChange(option.value)}
+        >
+          {option.icon}
+          {option.text}
+        </button>
+      ))}
+    </div>
   );
 }
 

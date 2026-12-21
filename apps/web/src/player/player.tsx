@@ -856,7 +856,12 @@ export function PlayerProvider({ children }: { readonly children: ReactNode }) {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    let lastTime = audio.currentTime;
     const onTime = () => {
+      // Time moving forward is sound playing, whatever an earlier event said: the wait is over.
+      const moved = audio.currentTime - lastTime;
+      lastTime = audio.currentTime;
+      if (moved > 0 && moved < 2 && !audio.paused) setStalled(false);
       if (holdTime.current !== null) return;
       // A recording still arriving from an address has no length yet, so the bar shows the estimate.
       const heard = Number.isFinite(audio.duration)
@@ -920,8 +925,10 @@ export function PlayerProvider({ children }: { readonly children: ReactNode }) {
         remember(true);
       }, 600);
     };
+    // Only "waiting" means the sound stopped for want of data. "stalled" means the download went quiet, which happens
+    // while buffered sound plays on (WebKit fires it on audio fed piece by piece), and it left the player saying
+    // "Getting the voice ready" over a story that was playing.
     audio.addEventListener("waiting", onWaiting);
-    audio.addEventListener("stalled", onWaiting);
     audio.addEventListener("playing", onFlowing);
     audio.addEventListener("canplay", onFlowing);
     audio.addEventListener("seeked", onFlowing);
@@ -932,7 +939,6 @@ export function PlayerProvider({ children }: { readonly children: ReactNode }) {
     audio.addEventListener("ended", onEnded);
     return () => {
       audio.removeEventListener("waiting", onWaiting);
-      audio.removeEventListener("stalled", onWaiting);
       audio.removeEventListener("playing", onFlowing);
       audio.removeEventListener("canplay", onFlowing);
       audio.removeEventListener("seeked", onFlowing);

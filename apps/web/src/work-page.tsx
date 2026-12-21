@@ -7,7 +7,7 @@ import { Quiz, cardsOf, type Card } from "@/review-page";
 import { go, goBack, navigate } from "@/router";
 import "@/study";
 import { heardKey, readHeard, setHeard, subscribeHeard } from "@/triage";
-import { ActionSheet, Chip, ConfirmSheet, Emblem, EmptyState, InlineNotice, ModelNotice, PlaylistHeader, Section, TopBar, TrackRow, TrackRowSkeleton, addWorkToIssue, say, spanOf, trackActions, useModel, usePlaylist, wholeActions, type Entry, type MenuItem } from "@/ui";
+import { ActionSheet, ConfirmSheet, Emblem, EmptyState, InlineNotice, ModelNotice, PlaylistHeader, Section, Toggle, TopBar, TrackRow, TrackRowSkeleton, addWorkToIssue, say, spanOf, trackActions, useModel, usePlaylist, wholeActions, type Entry, type MenuItem } from "@/ui";
 
 const WORDS_KEY = "hello.library.words";
 
@@ -282,11 +282,16 @@ export function WorkPage({ id }: { readonly id: string }) {
         {problem || run.problem ? <InlineNotice tone="problem">{problem ?? run.problem}</InlineNotice> : null}
         {total > 0 ? (
           <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Which words to hear">
-              {/* The same marks as Now Playing's, so retold and original look the same everywhere. */}
-              <Chip label={spanOf(retold)} icon={<Emblem kind="retold" size={18} />} name={`Retold, ${spanOf(retold)}`} on={!original} onPress={() => choose(false)} />
-              <Chip label={spanOf(own)} icon={<Emblem kind="original" size={18} />} name={`Original, ${spanOf(own)}`} on={original} onPress={() => choose(true)} />
-            </div>
+            {/* The same marks as everywhere else: a pen for retold, a book for the original. */}
+            <Toggle
+              label="Which words to hear"
+              value={original ? "original" : "retold"}
+              onChange={(next) => choose(next === "original")}
+              options={[
+                { value: "retold", name: `Retold, ${spanOf(retold)}`, icon: <Emblem kind="retold" size={18} />, text: spanOf(retold) },
+                { value: "original", name: `Original, ${spanOf(own)}`, icon: <Emblem kind="original" size={18} />, text: spanOf(own) },
+              ]}
+            />
             {place && place.skipped > 0 && !place.finished ? <p className="t-meta">{`${heardStories} heard · ${place.skipped} passed over before here.`}</p> : null}
           </div>
         ) : null}

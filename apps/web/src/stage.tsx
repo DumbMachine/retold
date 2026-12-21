@@ -402,15 +402,10 @@ function Sheet({
     <div className="flex min-w-0 flex-col gap-0.5">
       <div className="flex min-w-0 items-start gap-2">
         <h2 className="line-clamp-2 min-w-0 flex-1 font-serif text-[1.375rem] leading-[1.15] font-medium tracking-tight">{track.title}</h2>
-        <LikeButton track={track} className="-mt-1.5 -mr-2" />
+        {phone ? <LikeButton track={track} className="-mt-1.5 -mr-2" /> : null}
       </div>
       {playing.facts && !player.error && !player.preparing ? (
         <p data-ui="facts" className="flex min-w-0 items-center gap-x-1.5 text-[0.8125rem] leading-snug text-muted-foreground">
-          <span className={cn("inline-flex shrink-0 items-center gap-1 font-bold", playing.facts.retold ? "text-pen-ink" : "text-foreground/70")}>
-            <Emblem kind={playing.facts.retold ? "retold" : "original"} size={16} />
-            {playing.facts.retold ? "Retold" : "Original"}
-          </span>
-          <Dot />
           <span className="shrink-0 tabular-nums">{playing.facts.story}</span>
           {playing.facts.left ? (
             <>
@@ -457,6 +452,8 @@ function Sheet({
       ) : (
         <div className="min-w-0 flex-1 px-2">{titleBlock}</div>
       )}
+      {/* On a wide screen the heart sits with the other controls of this row, centred with them. */}
+      {phone ? null : <LikeButton track={track} />}
       <ModeSwitch mode={mode} onMode={setMode} />
       <MoreButton items={menu} label={`More for ${track.title}`} title={track.title} />
       <IconButton label="Settings" onPress={() => leaveTo("/settings")}>

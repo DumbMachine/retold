@@ -1,4 +1,4 @@
-export { Chip, EmptyState, InlineNotice, ProgressBar, Section } from "./bits";
+export { Chip, EmptyState, InlineNotice, ProgressBar, Section, Toggle, type ToggleOption } from "./bits";
 export { Mark, type MarkProps } from "./mark";
 export { Agent, AGENT_LABEL, type AgentMood, type AgentName } from "./cast";
 export { Cover, coverColour, initialsOf, type CoverKind, type CoverProps, type CoverSize } from "./cover";
