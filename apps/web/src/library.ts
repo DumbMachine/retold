@@ -37,6 +37,11 @@ export interface WorkSummary {
   readonly originalSeconds?: number;
 }
 
+/** The site a work came from, for its cover's icon: a link, a clipped page or a video. An uploaded file has none. */
+export function workHome(work: Pick<WorkSummary, "origin">): string | undefined {
+  return /^https?:\/\//i.test(work.origin) ? work.origin : undefined;
+}
+
 export interface WorkProgress {
   readonly stage: "reading" | "original" | "cutting" | "writing" | "done" | "paused" | "error";
   readonly done: number;

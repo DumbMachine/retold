@@ -7,9 +7,12 @@ const FeedHomeContext = createContext<ReadonlyMap<string, string>>(new Map());
 
 export function FeedHomes({
   feeds,
+  works = [],
   children,
 }: {
   readonly feeds: readonly { readonly id: string; readonly home?: string }[] | null;
+  /** Works of the library, so a story of one played anywhere wears its site's icon. */
+  readonly works?: readonly { readonly id: string; readonly origin: string }[];
   readonly children: ReactNode;
 }) {
   const homes = useMemo(() => {
@@ -17,8 +20,13 @@ export function FeedHomes({
     for (const feed of feeds ?? []) {
       if (feed.home) next.set(feed.id, feed.home);
     }
+    for (const work of works) {
+      if (!/^https?:\/\//i.test(work.origin)) continue;
+      next.set(`lib:${work.id}`, work.origin);
+      next.set(`libtext:${work.id}`, work.origin);
+    }
     return next;
-  }, [feeds]);
+  }, [feeds, works]);
   return <FeedHomeContext.Provider value={homes}>{children}</FeedHomeContext.Provider>;
 }
 

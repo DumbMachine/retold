@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type
 
 import { openAdd } from "@/add-sheet";
 import { addTitle, dropTitle, importOpml, loadStand, type Stand } from "@/issue";
-import { KIND_WORD, bookPlace, loadLibrary, removeWork, retellCost, retellWork, useWorks, type WorkSummary } from "@/library";
+import { KIND_WORD, bookPlace, workHome, loadLibrary, removeWork, retellCost, retellWork, useWorks, type WorkSummary } from "@/library";
 import { loadLists, removeList, type ListSummary } from "@/lists";
 import { usePlayer } from "@/player/player";
 import { refreshAllFeeds } from "@/reader";
@@ -27,6 +27,12 @@ type Sort = "recent" | "name";
 const SORT_KEY = "hello.library.sort";
 
 export const WORK_COVER: Record<WorkSummary["kind"], CoverKind> = { book: "book", article: "article", video: "video", file: "file" };
+
+/** A work's cover: its title and kind, and its site's icon when it came from the web. */
+export function workCover(work: Pick<WorkSummary, "title" | "kind" | "origin">): { readonly title: string; readonly kind: CoverKind; readonly home?: string } {
+  const home = workHome(work);
+  return { title: work.title, kind: WORK_COVER[work.kind], ...(home ? { home } : {}) };
+}
 
 export function isPreparing(work: WorkSummary): boolean {
   return work.status === "reading" || work.status === "cutting" || work.status === "writing" || work.status === "paused";
@@ -285,7 +291,7 @@ export function LibraryHome({ onLibrary }: { readonly onLibrary: () => void }) {
         node: (
           <ShelfRow
             href={`/library/${work.id}`}
-            cover={{ title: work.title, kind: WORK_COVER[work.kind] }}
+            cover={workCover(work)}
             title={work.title}
             meta={meta}
             menuTitle={KIND_WORD[work.kind]}

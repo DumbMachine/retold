@@ -5,6 +5,7 @@ import path from "node:path";
 import { DISCOVER_SOURCES } from "./discover.ts";
 import { agentDirectory, listFeedSources } from "./feeds.ts";
 import { readStoredFeed } from "./feed-store.ts";
+import { listWorks } from "./library.ts";
 
 const ICON_BYTES = 1_000_000;
 const PAGE_BYTES = 500_000;
@@ -34,7 +35,7 @@ export async function loadFavicon(pageUrl: string, allow?: (host: string) => boo
   const page = parseHttpUrl(pageUrl);
   if (!page) throw new FaviconError(400, "A favicon address must be http or https");
   const permitted = allow ? await allow(page.host) : await libraryHost(page.host);
-  if (!permitted) throw new FaviconError(403, "That site is not in the library");
+  if (!permitted) throw new FaviconError(403, "That site is not followed or in the library");
   const key = page.href;
   const existing = pending.get(key);
   if (existing) return existing;
@@ -213,6 +214,8 @@ async function collectHosts(): Promise<Set<string>> {
     const stored = await readStoredFeed(feed.id, root);
     if (stored.document?.siteUrl) add(stored.document.siteUrl);
   }
+  // A link, a clipped page or a video in the library wears its site's icon too. An uploaded file has no site.
+  for (const work of await listWorks(root)) add(work.origin);
   return hosts;
 }
 

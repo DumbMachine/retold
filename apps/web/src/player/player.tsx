@@ -1129,7 +1129,7 @@ export function trackCover(track: Track, home: string | undefined): { readonly t
   // An issue story wears its issue's day, as the issue does everywhere: a figure lifted from the story meant nothing as a cover.
   if (track.feedId.startsWith("band:")) return { title: track.feedName, kind: "issue", ...(track.day ? { figure: String(Number(track.day.slice(8, 10))) } : {}) };
   // A book's story is the book's, in its own words as much as retold.
-  if (/^lib(?:text)?:/.test(track.feedId)) return { title: track.feedName, kind: "book" };
+  if (/^lib(?:text)?:/.test(track.feedId)) return { title: track.feedName, kind: "book", ...(home ? { home } : {}) };
   if (track.feedId.startsWith("list:")) return { title: track.feedName, kind: "playlist" };
   if (track.playlistId || track.algorithmId) return { title: track.feedName, kind: "agent" };
   return { title: track.feedName, kind: "feed", ...(home ? { home } : {}) };

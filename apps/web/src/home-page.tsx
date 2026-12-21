@@ -14,7 +14,7 @@ import { EDITOR_DRAFT_KEY } from "@/components/chat/composer";
 import { useFeedHome } from "@/feed-cover";
 import { issueTracks, useIssue, type Issue } from "@/issue";
 import { bookPlace, loadLibrary, useWorks, type WorkSummary } from "@/library";
-import { isPreparing, plain, preparingLine, WORK_COVER } from "@/library-home";
+import { isPreparing, plain, preparingLine, workCover } from "@/library-home";
 import { loadLists, type ListSummary } from "@/lists";
 import { trackCover, usePlaybackClock, usePlayer, type Track } from "@/player/player";
 import { loadFeeds, type FeedSummary } from "@/reader";
@@ -124,7 +124,7 @@ export function HomePage() {
     ) : first ? (
       <ContinueCard
         href={`/library/${first.id}`}
-        cover={{ title: first.title, kind: WORK_COVER[first.kind] }}
+        cover={workCover(first)}
         title={first.title}
         meta={placeFor(first).text}
         progress={placeFor(first).share}
@@ -158,7 +158,7 @@ export function HomePage() {
                   <p className="t-eyebrow px-2 pt-2 pb-1">Jump back in</p>
                   {others.map((work) => {
                     const place = placeFor(work);
-                    return <ShelfRow key={work.id} href={`/library/${work.id}`} cover={{ title: work.title, kind: WORK_COVER[work.kind] }} title={work.title} meta={place.text} progress={place.share} />;
+                    return <ShelfRow key={work.id} href={`/library/${work.id}`} cover={workCover(work)} title={work.title} meta={place.text} progress={place.share} />;
                   })}
                 </div>
               ) : null}
@@ -183,7 +183,7 @@ export function HomePage() {
                     <ShelfRow
                       key={work.id}
                       href={`/library/${work.id}`}
-                      cover={{ title: work.title, kind: WORK_COVER[work.kind] }}
+                      cover={workCover(work)}
                       agent={{ who: work.stories === 0 || work.status === "reading" ? "cutter" : "teller", mood: waiting ? "asleep" : "working" }}
                       title={work.title}
                       meta={waiting ? ready : line.label}
@@ -202,7 +202,7 @@ export function HomePage() {
                   <ShelfRow
                     key={work.id}
                     href={`/library/${work.id}`}
-                    cover={{ title: work.title, kind: WORK_COVER[work.kind] }}
+                    cover={workCover(work)}
                     title={work.title}
                     meta={<span className="text-destructive">{plain(work.error) ?? "This could not be read."}</span>}
                     trailing={
@@ -441,7 +441,7 @@ function IssueBlock({ issue, known, newest }: { readonly issue: Issue | null; re
 /** The library as covers: the newest books and playlists first, then the feeds, then a tile that adds. */
 function Shelf({ works, lists, feeds }: { readonly works: readonly WorkSummary[]; readonly lists: readonly ListSummary[]; readonly feeds: readonly FeedSummary[] }) {
   const made = [
-    ...works.map((work) => ({ key: `w-${work.id}`, href: `/library/${work.id}`, at: work.addedAt, cover: { title: work.title, kind: WORK_COVER[work.kind] } as Omit<CoverProps, "size" | "className">, title: work.title })),
+    ...works.map((work) => ({ key: `w-${work.id}`, href: `/library/${work.id}`, at: work.addedAt, cover: workCover(work) as Omit<CoverProps, "size" | "className">, title: work.title })),
     ...lists.map((list) => ({ key: `l-${list.id}`, href: `/list/${list.id}`, at: list.updatedAt, cover: { title: list.name, kind: "playlist" } as Omit<CoverProps, "size" | "className">, title: list.name })),
   ].sort((left, right) => right.at - left.at);
   const followed = feeds.map((feed) => ({ key: `f-${feed.id}`, href: `/feed/${feed.id}`, at: 0, cover: { title: feed.name, kind: "feed", ...(feed.home ? { home: feed.home } : {}) } as Omit<CoverProps, "size" | "className">, title: feed.name }));

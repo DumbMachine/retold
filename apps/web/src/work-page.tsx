@@ -1,7 +1,7 @@
 import { CircleCheck, CornerDownRight, ExternalLink, GraduationCap, ListChecks, LocateFixed, Newspaper, Pencil, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { KIND_WORD, ROUGH_BASE, bookPlace, loadPassage, loadRoughPassage, loadWork, passageTrack, removeWork, renameWork, resumeWork, retellCost, retellWork, roughTrack, storySeconds, useWork, wantStory, workTrack, type Work, type WorkPart } from "@/library";
+import { KIND_WORD, ROUGH_BASE, bookPlace, loadPassage, loadRoughPassage, loadWork, passageTrack, removeWork, renameWork, resumeWork, retellCost, retellWork, roughTrack, storySeconds, useWork, wantStory, workHome, workTrack, type Work, type WorkPart } from "@/library";
 import { usePlayer, type Track } from "@/player/player";
 import { Quiz, cardsOf, type Card } from "@/review-page";
 import { go, goBack, navigate } from "@/router";
@@ -216,7 +216,7 @@ export function WorkPage({ id }: { readonly id: string }) {
     <>
       <TopBar title={work.title} />
       <PlaylistHeader
-        cover={{ title: work.title, kind: work.kind }}
+        cover={{ title: work.title, kind: work.kind, ...(workHome(work) ? { home: workHome(work) } : {}) }}
         eyebrow={kind}
         title={work.title}
         meta={[work.author, total > 0 ? `${total} ${total === 1 ? "story" : "stories"}` : null, listenable ? (original || (resting && total === 0) ? spanOf(own) : work.retoldEstimated ? `about ${spanOf(retold)} retold` : spanOf(retold)) : null].filter(Boolean).join(" · ")}

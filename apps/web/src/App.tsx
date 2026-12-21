@@ -19,7 +19,7 @@ import { HomePage } from "@/home-page";
 import { dropTitle, issueTracks, useIssue } from "@/issue";
 import { PostPage } from "@/pages";
 import { SourcePage } from "@/source-page";
-import { loadLibrary, type WorkSummary } from "@/library";
+import { loadLibrary, workHome, type WorkSummary } from "@/library";
 import { LibraryHome } from "@/library-home";
 import { loadLists, type ListSummary } from "@/lists";
 import { ListPage } from "@/list-page";
@@ -138,7 +138,7 @@ export function App() {
 
   return (
     <PlayerProvider>
-      <FeedHomes feeds={feeds}>
+      <FeedHomes feeds={feeds} works={works}>
         <TooltipProvider>
           <div className="flex h-svh flex-col bg-background text-foreground md:bg-shell">
             <div className="flex min-h-0 flex-1 md:gap-2 md:p-2">
@@ -246,7 +246,7 @@ function Rail({
             <RailLink key="list-liked" href="/list/liked" on={path === "/list/liked"} title={list.name} kind="liked" />
           ))}
         {works.map((work) => (
-          <RailLink key={`work-${work.id}`} href={`/library/${work.id}`} on={path === `/library/${work.id}`} title={work.title} kind={work.kind === "book" ? "book" : work.kind === "video" ? "video" : "article"} />
+          <RailLink key={`work-${work.id}`} href={`/library/${work.id}`} on={path === `/library/${work.id}`} title={work.title} kind={work.kind === "book" ? "book" : work.kind === "video" ? "video" : "article"} {...(workHome(work) ? { home: workHome(work) } : {})} />
         ))}
         {lists.filter((list) => list.id !== "liked").map((list) => (
           <RailLink key={`list-${list.id}`} href={`/list/${list.id}`} on={path === `/list/${list.id}`} title={list.name} kind="playlist" />
