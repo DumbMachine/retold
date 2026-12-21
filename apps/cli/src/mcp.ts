@@ -36,6 +36,7 @@ import { addItems, createList, LIKED_ID, listLists, readList, removeList, setLik
 import { SPOKEN_LIMIT } from "./tts.ts";
 import { publishPlaylist, readPlaylistPage, startPlaylist } from "./playlists.ts";
 import { catalogOf, checkModels, modelsReport, saveModels, setProviderKey, tryModel } from "./models.ts";
+import { EAR_BRIEF } from "./ear.ts";
 
 const feedId = z
   .string()
@@ -519,7 +520,7 @@ export function createAppMcpServer(options: { readonly localFiles?: boolean } = 
     {
       title: "Add to a playlist",
       description:
-        "Add tracks to the end of a playlist, in the order given. Each item is one of three kinds. post: a post from a followed feed, by feed id and the index from read_feed (or its url). story: one story of something in the library, by the work's id from list_library and the story's number, counted from 1. piece: something you wrote yourself, with a title and the text to be read aloud. A piece is written for the ear: plain sentences, no markdown, no lists, no headings, 300 to 900 words, complete in itself, and when it is one part of a series it says where it picks up. Give a piece the pages it took its facts from as sources. Add at most eight items in one call. The result names what was added and what could not be.",
+        `Add tracks to the end of a playlist, in the order given. Each item is one of three kinds. post: a post from a followed feed, by feed id and the index from read_feed (or its url). story: one story of something in the library, by the work's id from list_library and the story's number, counted from 1. piece: something you wrote yourself, with a title and the text to be read aloud. A piece is written for the ear. ${EAR_BRIEF} It runs 300 to 900 words, complete in itself, and when it is one part of a series it says where it picks up. Give a piece the pages it took its facts from as sources. Add at most eight items in one call. The result names what was added and what could not be.`,
       inputSchema: z.object({
         id: feedId,
         items: z

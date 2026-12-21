@@ -1,4 +1,5 @@
 import { EngineError, engineSupported, ensureEngine } from "./engine.ts";
+import { forTheVoice } from "./ear.ts";
 
 // The model and the voice the engine speaks with. Settings holds both.
 export interface Voice {
@@ -112,7 +113,7 @@ export async function speakAt(base: string, text: string, signal: AbortSignal, v
     response = await fetch(`${base}/audio/speech`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ model: voice.model, voice: voice.voice, input: text, response_format: "mp3", ...(voice.lang ? { lang_code: voice.lang } : {}) }),
+      body: JSON.stringify({ model: voice.model, voice: voice.voice, input: forTheVoice(text), response_format: "mp3", ...(voice.lang ? { lang_code: voice.lang } : {}) }),
       signal,
     });
   } catch (error: unknown) {

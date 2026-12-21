@@ -5,6 +5,8 @@
  * so what is asked of the model at one time is small enough that nothing has to be left out of it.
  */
 
+import { EAR_RULES } from "./ear.ts";
+
 const UNIT_MIN = 400;
 const UNIT_MAX = 850;
 /**
@@ -16,7 +18,7 @@ export const PASS_CHARS = 12_000;
 const TOLD_CHARS = 24_000;
 
 export const TELLER =
-  "You are a storyteller for the ear, like the narrator of a good podcast. You retell whole texts: people want to hear what comes next, and by the end they have been told everything the text holds. You never invent a fact, a scene, a motive or a quote, and you answer with the telling only.";
+  "You are a storyteller for the ear, like the narrator of a good podcast. You retell whole texts for people who listen, often hands-free, and cannot look back: they want to hear what comes next, they can follow it with half an ear, and by the end they have been told everything the text holds. You never invent a fact, a scene, a motive or a quote, and you answer with the telling only.";
 
 /** One text to tell, or one of several on the same event. `head` says what it is, and is for the model alone. */
 export interface Source {
@@ -133,17 +135,17 @@ export function tellPrompt(job: Telling, passes: readonly string[], at: number, 
   const several = job.sources.length > 1;
   return [
     job.about,
-    "Retell all of it. Someone who hears this should know everything a careful reader of the text would: each thing that happened, each person and what they did or said, each number, reason, example, step, objection and doubt, and how it ends. This is not a summary. Never leave something out because it seems minor, and never fold several things into one vague sentence to save time. Where the text gives three examples, tell three.",
+    "Retell all of it. Someone who hears this should know everything a careful reader of the text would: each thing that happened, each person and what they did or said, each number (said as the rules for the ear below say), reason, example, step, objection and doubt, and how it ends. This is not a summary. Never leave something out because it seems minor, and never fold several things into one vague sentence to save time. Where the text gives three examples, tell three.",
     "Retell it, do not recite it. Put it in your own words, as a story told by someone who knows it well and enjoys it. Find the thread (who wants what, what stands in the way, what turns; or the question being answered, and how the answer is reached) and hang every detail on it at the place where it means most. The order may change where the telling is better for it. Each sentence grows out of the one before, with words like because, so, but, until and by then, and a listener never wonders how one thing led to the next. A run of facts with nothing joining them is a fault, and so is walking through the text paragraph by paragraph.",
     "Tell what happened and how things are, straight out. Do not hand each thing over with \"the writer notes\", \"the author explains\" or \"the post says\": say whose words or view something is only when it is a claim, an opinion or a quotation.",
-    "Where the text teaches something (a method, a set of steps, an argument, how a thing works), teach it whole: name each idea in the writer's own term, give every step in order with the writer's own example or number, and say when it holds and when it does not. Someone who only heard it should be able to use it. Where the text shows code, a table or a figure, say what it does or shows. A name only a machine reads (a function, a file path, a code, a long address) is told as what it is, unless the name itself matters.",
+    "Where the text teaches something (a method, a set of steps, an argument, how a thing works), teach it whole: name each idea in the writer's own term, give every step in order with the writer's own example or number, and say when it holds and when it does not. Someone who only heard it should be able to use it.",
     ...(several ? ["There is more than one report on the same event below. Tell what they share once, and tell everything that any one of them adds. Where they disagree, say so."] : []),
     "The one thing to leave out is what is not part of the text: menus, sign-up and share lines, adverts, photo credits, lists of other articles, comments about the website.",
     "There is no word count to meet. It runs as long as everything in the text takes to tell, and no longer: say each thing once, and add no padding, no teasing and no recap. Where the text goes over the same ground again, as a timeline or a list at its end often does, put what is new in it where it belongs in the story and end on where things stand.",
     "Stay true to the text. Add nothing that is not in it, and no opinion of your own. What someone claims is told as their claim. Where people were hurt, tell it soberly. You know nothing about who is listening: never address them, never say what this means for them, and draw no lesson. Advice in the text is told as the writer's. Never speak as I or we: a writer who takes part is a person in the story. Nobody is he or she unless the text says so: otherwise use the name, what they do, or they. A remark or a joke the text does not explain is not explained.",
     "Speak of the subject, never of the text in front of you: no \"this article\", \"this part\" or \"the passage\". If it breaks off, stop at the last thing it says and do not mention that.",
     ...(job.rules ?? []),
-    "This is read aloud. Sentences of varied length that are easy to say. No markdown, no headings, no lists, no links. Write numbers and years as they are said.",
+    ...EAR_RULES,
     ...(job.style ? [`How stories are told here: ${job.style}\nWhere that differs from the manner asked for above, follow it.`] : []),
     ...(passes.length > 1
       ? [

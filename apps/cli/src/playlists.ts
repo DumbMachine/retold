@@ -5,6 +5,7 @@ import path from "node:path";
 import { readPage } from "./article.ts";
 import { createChat, openChatWatch, type ChatStreamFrame } from "./chats.ts";
 import { agentDirectory } from "./feeds.ts";
+import { EAR_BRIEF } from "./ear.ts";
 
 const ARTICLE_LIMIT = 4_000;
 const PROMPT_LIMIT = 4_000;
@@ -300,7 +301,8 @@ function jobMessage(prompt: string, id: string): string {
   return [
     prompt,
     "",
-    "Write this playlist as Markdown. The same text is read aloud and shown on the page, so stay under 4000 characters and stop on a sentence.",
+    "Write this playlist as Markdown made only of paragraphs: no lists, tables, links or emphasis. The same text is read aloud and shown on the page, so stay under 4000 characters and stop on a sentence.",
+    EAR_BRIEF,
     "Use list_feeds, read_feed, read_post, and read_page. Open a source before you cite it.",
     `The playlist already exists. Call publish_playlist with id "${id}", a title, the markdown, and the sources you opened.`,
     "A source from the library includes its feed id and item index. Do not start another playlist.",

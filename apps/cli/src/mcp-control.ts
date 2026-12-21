@@ -27,6 +27,7 @@ import { warmVoice } from "./speak.ts";
 import { resolveVoice, speechLibrary, updateSpeechSettings } from "./speech.ts";
 import { SPOKEN_LIMIT } from "./tts.ts";
 import { forgetVisuals, requestVisuals } from "./visuals.ts";
+import { EAR_BRIEF } from "./ear.ts";
 
 const id = z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(60);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -212,7 +213,7 @@ export function registerControlTools(server: McpServer, options: { readonly loca
     "edit_story",
     {
       title: "Edit a story",
-      description: "Change the title or the words of one story of an issue. The text is read aloud: plain sentences, no markdown. Read it first and change only what was asked.",
+      description: `Change the title or the words of one story of an issue. Read it first and change only what was asked. ${EAR_BRIEF}`,
       inputSchema: z.object({ id: storyId, day: day.optional(), title: title.optional(), text: spoken.optional() }),
     },
     async (args) =>
@@ -238,7 +239,7 @@ export function registerControlTools(server: McpServer, options: { readonly loca
     "add_story",
     {
       title: "Add a story of your own",
-      description: "Put a story you wrote into today's issue, under \"Picked by you\", exactly as given. Write it for the ear, and give the pages it took its facts from as sources.",
+      description: `Put a story you wrote into today's issue, under "Picked by you", exactly as given. Give the pages it took its facts from as sources. ${EAR_BRIEF}`,
       inputSchema: z.object({ title, text: spoken, sources: sources.optional() }),
     },
     async (args) =>
@@ -400,7 +401,7 @@ export function registerControlTools(server: McpServer, options: { readonly loca
     "edit_work_story",
     {
       title: "Edit a story of a work",
-      description: "Change one story of a work: its title, its one-line description, its retelling (read aloud: plain sentences), or its line to remember. The original passage is never changed.",
+      description: `Change one story of a work: its title, its one-line description, its retelling, or its line to remember. The original passage is never changed. A retelling is heard: ${EAR_BRIEF}`,
       inputSchema: z.object({ id, story: number, title: title.optional(), about: z.string().trim().max(400).optional(), text: spoken.optional(), takeaway: z.string().trim().max(400).optional() }),
     },
     async (args) =>
@@ -485,7 +486,8 @@ export function registerControlTools(server: McpServer, options: { readonly loca
       description: [
         "Retell something in the library yourself. The app then asks no model of its own for it. Read the text with read_work_text, then add stories in the order of the text, a few per call.",
         "Cut by what the text is saying, not by chapters: one idea, one story, usually 8 to 30 units. Leave front matter, contents, references and indexes out of every story.",
-        "Tell each for the ear from its own units only: find the thread and tell it in order, keep the few details that carry it, teach a method with every step and the writer's example, never speak as I or we (say \"the author\"), draw no lesson for the listener, no markdown. 240 to 480 words.",
+        "Tell each from its own units only, and tell all of them: every thing that happened, every person, number, reason, example, step and doubt, hung on the thread of what the text is saying. It is not a summary and has no word count: it runs as long as the units take to tell. Teach a method with every step and the writer's example, never speak as I or we (say \"the author\"), and draw no lesson for the listener.",
+        EAR_BRIEF,
         "takeaway is the work's own principle in one line. With the last stories pass done, parts (each with the number of its first story, counted from 1, and lines to remember) and an overview.",
       ].join(" "),
       inputSchema: z.object({
