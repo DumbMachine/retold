@@ -1,0 +1,176 @@
+---
+/**
+ * What's new: every version of Retold, from CHANGELOG.md at the root of the repo, which is the one place it is
+ * written. The newest release's highlight sits above the list. A new version is a new section in CHANGELOG.md;
+ * nothing here changes unless the highlight does.
+ */
+import Base from "../layouts/Base.astro";
+import EarInfographic from "../components/EarInfographic.astro";
+import Mark from "../components/Mark.astro";
+import { Content } from "../../../../CHANGELOG.md";
+
+const DOWNLOAD = "https://github.com/DumbMachine/retold/releases/latest";
+const SOURCE = "https://github.com/DumbMachine/retold";
+---
+
+<Base title="What's new · Retold" description="Every version of Retold for Mac, newest first, and what changed in each.">
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="/" class="brand" aria-label="Retold, home"><Mark size="30px" wordmark /></a>
+      <a class="btn solid small" href={DOWNLOAD}>Get Retold</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="head">
+      <div class="wrap">
+        <p class="eyebrow pen reveal">Changelog</p>
+        <h1 class="reveal" style="--delay:60ms">What’s <span class="em">new.</span></h1>
+        <p class="lead reveal" style="--delay:120ms">Every version of Retold for Mac, newest first, and what changed for you in each.</p>
+      </div>
+    </section>
+
+    <section class="highlight">
+      <div class="wrap">
+        <p class="eyebrow reveal">Coming in 0.3.0</p>
+        <div class="reveal" style="--delay:80ms">
+          <EarInfographic />
+        </div>
+      </div>
+    </section>
+
+    <section class="list">
+      <div class="wrap log">
+        <Content />
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <Mark size="26px" wordmark />
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href={DOWNLOAD}>Releases</a>
+        <a href={SOURCE}>GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in oklab, var(--paper) 88%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  .nav-in {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 12px;
+  }
+  .brand {
+    text-decoration: none;
+    font-size: 23px;
+  }
+  .btn.small {
+    padding: 11px 16px;
+    font-size: 13px;
+  }
+
+  .head {
+    padding-bottom: 0;
+  }
+  .head h1 {
+    margin-top: 16px;
+    font-size: clamp(52px, 8vw, 112px);
+    letter-spacing: -0.05em;
+    line-height: 0.96;
+  }
+  .head .lead {
+    margin-top: 22px;
+  }
+
+  .highlight {
+    padding-top: clamp(40px, 5vw, 64px);
+    padding-bottom: 0;
+  }
+  .highlight > .wrap > .eyebrow {
+    margin-bottom: 18px;
+  }
+
+  /* The changelog itself, from markdown: each version a heading, then a line, then what changed. */
+  .log {
+    max-width: 860px;
+  }
+  .log :global(h1) {
+    display: none;
+  }
+  .log :global(> p:first-of-type) {
+    color: var(--muted);
+    font-size: 17px;
+    margin-bottom: 18px;
+  }
+  .log :global(h2) {
+    margin-top: 56px;
+    padding-top: 28px;
+    border-top: 2px solid var(--line);
+    font-size: clamp(30px, 3.4vw, 42px);
+    letter-spacing: -0.035em;
+  }
+  .log :global(h2 + p) {
+    margin-top: 10px;
+    font: 750 clamp(19px, 1.7vw, 23px) / 1.3 var(--display);
+    color: var(--pen-ink);
+    letter-spacing: -0.02em;
+  }
+  .log :global(ul) {
+    margin: 18px 0 0;
+    padding-left: 1.1em;
+    display: grid;
+    gap: 12px;
+  }
+  .log :global(li) {
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .log :global(li::marker) {
+    color: var(--pen);
+  }
+  .log :global(li strong) {
+    color: var(--ink);
+    font-weight: 750;
+  }
+  .log :global(a) {
+    color: var(--pen-ink);
+    font-weight: 700;
+    text-underline-offset: 3px;
+  }
+
+  footer {
+    padding-block: 34px;
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .foot nav {
+    display: flex;
+    gap: 22px;
+  }
+  .foot nav a {
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .foot nav a:hover {
+    color: var(--ink);
+  }
+</style>

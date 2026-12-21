@@ -65,6 +65,7 @@ Hex (`anomalyco/hex`) is the reference for the shape of this app: one program th
 | `apps/web/src/tray-page.tsx`, `player/tray-link.tsx` | The Mac app's menu-bar panel (`/tray`), and the main page's side of it. |
 | `apps/cli/src/phone.ts`, `apps/web/src/phone-settings.tsx` | Listening on the phone: the listener on the local network, the pairing, the devices, and Settings' "Your phone". |
 | `apps/desktop` | The Mac app (Tauri): a window and a menu-bar icon around the `hello` program, which it carries with the web UI and uv. |
+| `CHANGELOG.md` | Every version, newest first, in the reader's words. A release adds its section here first (the next one is headed "Coming next" until it ships, then gets its date), its GitHub release notes are taken from it, and the site shows it at `/changelog`. |
 | `apps/site` | The landing page: static Astro, with a real story to play and the app's pages redrawn in a Mac, an iPad and an iPhone. Its README says what it claims and why. |
 | `docs/tts.md` | The voice, for someone using the app. |
 
