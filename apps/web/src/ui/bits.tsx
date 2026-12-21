@@ -20,14 +20,17 @@ import { useState, type ReactNode } from "react";
 
 import { cn } from "cn";
 
-export function Chip({ label, on, onPress, count }: { readonly label: string; readonly on: boolean; readonly onPress: () => void; readonly count?: number }) {
+/** icon goes before the label; name is what a screen reader says when the icon stands in for a word. */
+export function Chip({ label, on, onPress, count, icon, name }: { readonly label: string; readonly on: boolean; readonly onPress: () => void; readonly count?: number; readonly icon?: ReactNode; readonly name?: string }) {
   return (
     <button
       type="button"
       aria-pressed={on}
+      {...(name ? { "aria-label": name, title: name } : {})}
       className={cn("lip-sm mb-[3px] inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border-2 px-3.5 text-[0.875rem] font-extrabold", on ? "chosen [--lip-colour:var(--pen-line)]" : "border-line bg-card text-muted-foreground [@media(hover:hover)]:hover:bg-muted")}
       onClick={onPress}
     >
+      {icon}
       {label}
       {count !== undefined ? <span className={cn("tabular-nums", on ? "opacity-75" : "text-muted-foreground/70")}>{count}</span> : null}
     </button>

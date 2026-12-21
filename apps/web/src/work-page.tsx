@@ -7,7 +7,7 @@ import { Quiz, cardsOf, type Card } from "@/review-page";
 import { go, goBack, navigate } from "@/router";
 import "@/study";
 import { heardKey, readHeard, setHeard, subscribeHeard } from "@/triage";
-import { ActionSheet, Chip, ConfirmSheet, EmptyState, InlineNotice, ModelNotice, PlaylistHeader, Section, TopBar, TrackRow, TrackRowSkeleton, addWorkToIssue, say, spanOf, trackActions, useModel, usePlaylist, wholeActions, type Entry, type MenuItem } from "@/ui";
+import { ActionSheet, Chip, ConfirmSheet, Emblem, EmptyState, InlineNotice, ModelNotice, PlaylistHeader, Section, TopBar, TrackRow, TrackRowSkeleton, addWorkToIssue, say, spanOf, trackActions, useModel, usePlaylist, wholeActions, type Entry, type MenuItem } from "@/ui";
 
 const WORDS_KEY = "hello.library.words";
 
@@ -206,8 +206,6 @@ export function WorkPage({ id }: { readonly id: string }) {
   const prepared = /[.!?]$/.test(said.trim()) ? said.trim() : `${said.trim()}.`;
   const toGo = waiting ? "" : work.progress?.slow ? " This is taking longer than usual." : work.progress?.secondsLeft ? ` About ${spanOf(work.progress.secondsLeft)} to finish preparing.` : work.progress?.estimating ? " Working out how long is left." : "";
   const stages = work.progress?.stages ?? [];
-  const share = own > 0 ? retold / own : 1;
-  const ratio = share < 0.85 ? `About ${Math.max(5, Math.round((share * 100) / 5) * 5)}% of the original's length.` : "About as long as the original: little is left out.";
   const test = (questions: Parameters<typeof cardsOf>[1]) => setTesting(cardsOf(work, questions));
   const heardSet = new Set<string>(heardKeys);
   const listenable = total > 0 || rough.length > 0;
@@ -285,13 +283,10 @@ export function WorkPage({ id }: { readonly id: string }) {
         {total > 0 ? (
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Which words to hear">
-              <Chip label={`Retold · ${spanOf(retold)}`} on={!original} onPress={() => choose(false)} />
-              <Chip label={`Original · ${spanOf(own)}`} on={original} onPress={() => choose(true)} />
+              {/* The same marks as Now Playing's, so retold and original look the same everywhere. */}
+              <Chip label={spanOf(retold)} icon={<Emblem kind="retold" size={18} />} name={`Retold, ${spanOf(retold)}`} on={!original} onPress={() => choose(false)} />
+              <Chip label={spanOf(own)} icon={<Emblem kind="original" size={18} />} name={`Original, ${spanOf(own)}`} on={original} onPress={() => choose(true)} />
             </div>
-            <p className="t-meta">
-              {original ? `The ${kind.toLowerCase()}'s own words, read aloud in full.` : `Told for the ear by AI from the ${kind.toLowerCase()}'s own words, with visuals. ${ratio}`}
-              {run.current >= 0 ? " The one playing carries on; the next one started is in the words chosen here." : ""}
-            </p>
             {place && place.skipped > 0 && !place.finished ? <p className="t-meta">{`${heardStories} heard · ${place.skipped} passed over before here.`}</p> : null}
           </div>
         ) : null}
@@ -353,7 +348,7 @@ export function WorkPage({ id }: { readonly id: string }) {
                       </details>
                     );
                   })()}
-                  {part.questions && part.questions.length > 0 ? <TestButton count={part.questions.length} ready={heard === indexes.length} heard={heard} of={indexes.length} onPress={() => test(part.questions ?? [])} /> : null}
+                  {/* Test yourself is off for now, to be reworked: {part.questions && part.questions.length > 0 ? <TestButton count={part.questions.length} ready={heard === indexes.length} heard={heard} of={indexes.length} onPress={() => test(part.questions ?? [])} /> : null} */}
                 </Section>
               );
             })}
@@ -362,7 +357,7 @@ export function WorkPage({ id }: { readonly id: string }) {
         ) : (
           all.map(row)
         )}
-        {work.questions && work.questions.length > 0 ? <TestButton count={work.questions.length} ready={left.length === 0} onPress={() => test(work.questions ?? [])} /> : null}
+        {/* Test yourself is off for now, to be reworked: {work.questions && work.questions.length > 0 ? <TestButton count={work.questions.length} ready={left.length === 0} onPress={() => test(work.questions ?? [])} /> : null} */}
 
         {rough.length > 0 ? (
           <Section title={total > 0 ? "Not retold yet" : "Original words"} count={`${rough.length} ${rough.length === 1 ? "passage" : "passages"} · ${spanOf(rough.reduce((seconds, passage) => seconds + passage.seconds, 0))}${total > 0 ? " · in the original words" : ""}`}>
