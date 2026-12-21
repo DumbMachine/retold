@@ -2,7 +2,7 @@
 
 Every version of Retold for Mac, newest first. Each one says what changed for someone using it. The download and how to install it are on its [GitHub release](https://github.com/DumbMachine/retold/releases).
 
-## 0.3.0 · Coming next
+## 0.3.0 · December 21, 2026
 
 Written for the ear.
 
